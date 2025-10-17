@@ -206,6 +206,41 @@ def get_history(phone_number):
         logger.error(f"Error getting history: {str(e)}", exc_info=True)
         return jsonify({'error': 'Internal server error'}), 500
 
+@app.route('/status-log', methods=['GET'])
+def get_status_log():
+    """Get all message status logs"""
+    try:
+        conn = db.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT message_sid, status, timestamp, error_code, error_message
+            FROM message_status
+            ORDER BY timestamp DESC
+            LIMIT 50
+        ''')
+        
+        rows = cursor.fetchall()
+        conn.close()
+        
+        return jsonify({
+            'status_count': len(rows),
+            'status_logs': [
+                {
+                    'message_sid': row[0],
+                    'status': row[1],
+                    'timestamp': row[2],
+                    'error_code': row[3],
+                    'error_message': row[4]
+                }
+                for row in rows
+            ]
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting status log: {str(e)}", exc_info=True)
+        return jsonify({'error': 'Internal server error'}), 500
+
 def send_whatsapp_message(to: str, body: str) -> str:
     """
     Send a WhatsApp message using Twilio
