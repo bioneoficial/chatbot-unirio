@@ -41,3 +41,8 @@ ENV/
 
 # ngrok
 .ngrok/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
