@@ -1,6 +1,33 @@
 # Guia de Troubleshooting - Chatbot WhatsApp
 
-## ⚠️ Problema CRÍTICO: "INICIO is not a valid SessionState"
+## ⚠️ Problema CRÍTICO RESOLVIDO: Probabilidade Errada (70% em vez de 95%)
+
+### Sintomas:
+```
+✅ R1 - Sintomas Clínicos
+✅ R2 - Exames de Imagem
+✅ R5 - Exame Confirmatório (Baciloscopia POSITIVA!)
+
+Probabilidade: 70%  ← ERRADO! Deveria ser 95%
+```
+
+### Causa:
+Bug no `rules_engine.py` - verificava combinações na ordem do dicionário:
+1. Checava R1+R2 (70%) primeiro → encontrava subset → retornava 70%
+2. Nunca chegava a verificar R1+R5 (95%)!
+
+### Solução APLICADA (commit 1f95e4f):
+Ordenar combinações por **maior probabilidade primeiro**:
+```python
+sorted_combos = sorted(self.special_combinations.items(), 
+                      key=lambda x: x[1], reverse=True)
+```
+
+✅ **CORRIGIDO!** Agora retorna 95% corretamente.
+
+---
+
+## ⚠️ Problema CRÍTICO RESOLVIDO: "INICIO is not a valid SessionState"
 
 ### Sintomas:
 ```
@@ -30,6 +57,42 @@ conn.close()
 **OU simplesmente:**
 - Digite `CANCELAR` no WhatsApp
 - Digite `NOVO` para criar nova sessão (agora funciona!)
+
+---
+
+## 🔄 Problema: Bot não responde a algumas mensagens
+
+### Sintomas:
+- Mensagem é enviada
+- Aparece "entregue" e "lida" no WhatsApp
+- Mas bot não responde
+- Não há logs da mensagem no Railway
+
+### Possíveis Causas:
+
+#### 1. **Timeout/Cold Start do Railway**
+Após ~10min de inatividade, Railway hiberna o app. Primeira mensagem pode demorar 30-60s.
+
+**Solução**: Aguarde 1 minuto e envie novamente.
+
+#### 2. **Mensagem chegou mas não foi processada**
+Verifique logs do Railway:
+- Se não há log `📩 Received message` → Twilio não enviou
+- Se há log mas para aí → Erro no processamento
+
+**Solução**: 
+- Tente `CANCELAR` e depois `NOVO`
+- Ou aguarde 1 minuto
+
+#### 3. **Estado inconsistente da sessão**
+Sessão pode estar em estado inválido.
+
+**Solução**:
+```
+Você: CANCELAR
+Aguarde 5 segundos
+Você: NOVO
+```
 
 ---
 
