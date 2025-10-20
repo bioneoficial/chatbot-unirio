@@ -1,5 +1,38 @@
 # Guia de Troubleshooting - Chatbot WhatsApp
 
+## ⚠️ Problema CRÍTICO: "INICIO is not a valid SessionState"
+
+### Sintomas:
+```
+ValueError: 'INICIO' is not a valid SessionState
+```
+
+### Causa:
+Bug corrigido em commit d7e9740. Sessões criadas antes da correção têm estado inválido.
+
+### Solução IMEDIATA:
+
+**No Railway, execute via console ou espere o redeploy:**
+
+O redeploy automático já está acontecendo. As **novas sessões** funcionarão corretamente.
+
+**Para limpar sessões antigas** (opcional):
+```python
+# Conectar ao banco e corrigir
+import sqlite3
+conn = sqlite3.connect('chatbot.db')
+cursor = conn.cursor()
+cursor.execute("UPDATE sessions SET state = 'inicio' WHERE state = 'INICIO'")
+conn.commit()
+conn.close()
+```
+
+**OU simplesmente:**
+- Digite `CANCELAR` no WhatsApp
+- Digite `NOVO` para criar nova sessão (agora funciona!)
+
+---
+
 ## Problema: Mensagens não chegam no WhatsApp
 
 ### Sintomas:
@@ -15,7 +48,7 @@
 1. Acesse o [Twilio Console](https://console.twilio.com/us1/develop/sms/try-it-out/whatsapp-learn)
 2. Vá em **Messaging** > **Try it out** > **Send a WhatsApp message**
 3. Verifique se você:
-   - Enviou a mensagem de ativação (ex: "join <seu-codigo>") para o número do Twilio
+   - Enviou a mensagem de ativação (ex: "join avoid-upon") para o número do Twilio
    - O sandbox está ativo
 
 **Solução:**
