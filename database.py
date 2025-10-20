@@ -262,7 +262,7 @@ class Database:
             
             cursor.execute('''
                 INSERT INTO sessions (phone_number, patient_id, state)
-                VALUES (?, ?, 'INICIO')
+                VALUES (?, ?, 'inicio')
             ''', (phone_number, patient_id))
             
             session_id = cursor.lastrowid
