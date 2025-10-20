@@ -111,14 +111,44 @@ class MedicalAssistant:
             for symptom_id, value in entities['symptoms'].items():
                 self.session_manager.add_symptom(session['id'], symptom_id, value)
             
-            # Confirmar e pedir mais informações
+            # Confirmar sintomas coletados
             confirmation = self.formatter.format_symptom_confirmation(entities['symptoms'])
             
             # Mudar para coleta de sintomas
             self.session_manager.update_state(session['id'], SessionState.COLETANDO_SINTOMAS)
             
-            # Perguntar sintomas faltantes
-            return confirmation + "\n\n" + self._ask_missing_symptoms(session['id'])
+            # Verificar se todos os sintomas foram coletados
+            required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
+            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+            
+            if not missing:
+                # Todos sintomas coletados - avaliar e avançar para exames
+                logger.info("All symptoms collected, advancing to image exams")
+                
+                # Avaliar regras
+                collected_data = self.session_manager.get_collected_data(session['id'])
+                active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+                
+                # Atualizar probabilidade
+                if probability > 0:
+                    self.session_manager.update_probability(session['id'], probability)
+                    self.session_manager.log_decision(session['id'], active_rules, probability)
+                
+                # Mudar para coleta de exames de imagem
+                self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
+                
+                # Retornar confirmação + análise + pergunta sobre exames
+                response_lines = [
+                    confirmation,
+                    "",
+                    explanation,
+                    "",
+                    self.formatter.format_image_exam_question()
+                ]
+                return "\n".join(response_lines)
+            else:
+                # Ainda faltam sintomas - perguntar
+                return confirmation + "\n\n" + self._ask_missing_symptoms(session['id'])
         
         # Extrair ID do paciente se fornecido
         if entities['patient_id']:
