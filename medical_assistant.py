@@ -111,6 +111,12 @@ class MedicalAssistant:
             for symptom_id, value in entities['symptoms'].items():
                 self.session_manager.add_symptom(session['id'], symptom_id, value)
             
+            # Salvar exames se fornecidos junto com sintomas
+            if entities['exams']:
+                logger.info("Exams also provided with initial symptoms")
+                for exam_id, result in entities['exams'].items():
+                    self.session_manager.add_exam(session['id'], exam_id, result)
+            
             # Confirmar sintomas coletados
             confirmation = self.formatter.format_symptom_confirmation(entities['symptoms'])
             
@@ -122,11 +128,15 @@ class MedicalAssistant:
             missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
             
             if not missing:
-                # Todos sintomas coletados - avaliar e avançar para exames
-                logger.info("All symptoms collected, advancing to image exams")
-                
-                # Avaliar regras
+                # Todos sintomas coletados - verificar se há exames também
                 collected_data = self.session_manager.get_collected_data(session['id'])
+                has_image_exams = bool(collected_data.get('exams', {}).get('raio_x_torax') or 
+                                      collected_data.get('exams', {}).get('tomografia_torax'))
+                has_lab_exams = bool(any(exam_id in collected_data.get('exams', {}) 
+                                        for exam_id in ['baciloscopia', 'cultura_escarro', 'igra', 'ppd']))
+                
+                # Avaliar regras com todos os dados coletados
+                logger.info(f"All symptoms collected. Has image exams: {has_image_exams}, Has lab exams: {has_lab_exams}")
                 active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
                 
                 # Atualizar probabilidade
@@ -134,18 +144,37 @@ class MedicalAssistant:
                     self.session_manager.update_probability(session['id'], probability)
                     self.session_manager.log_decision(session['id'], active_rules, probability)
                 
-                # Mudar para coleta de exames de imagem
-                self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
-                
-                # Retornar confirmação + análise + pergunta sobre exames
-                response_lines = [
-                    confirmation,
-                    "",
-                    explanation,
-                    "",
-                    self.formatter.format_image_exam_question()
-                ]
-                return "\n".join(response_lines)
+                # Decidir próximo estado baseado nos dados fornecidos
+                if has_image_exams and has_lab_exams:
+                    # Usuário forneceu tudo - ir direto para resultado
+                    logger.info("Complete data provided, going to result presentation")
+                    return self._transition_to_result(session['id'])
+                    
+                elif has_image_exams:
+                    # Tem exames de imagem mas não lab - pedir lab
+                    logger.info("Has image exams, asking for lab exams")
+                    self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_LAB)
+                    response_lines = [
+                        confirmation,
+                        "",
+                        explanation,
+                        "",
+                        self.formatter.format_lab_exam_question()
+                    ]
+                    return "\n".join(response_lines)
+                    
+                else:
+                    # Não tem exames de imagem - perguntar
+                    logger.info("No image exams, asking for them")
+                    self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
+                    response_lines = [
+                        confirmation,
+                        "",
+                        explanation,
+                        "",
+                        self.formatter.format_image_exam_question()
+                    ]
+                    return "\n".join(response_lines)
             else:
                 # Ainda faltam sintomas - perguntar
                 return confirmation + "\n\n" + self._ask_missing_symptoms(session['id'])
