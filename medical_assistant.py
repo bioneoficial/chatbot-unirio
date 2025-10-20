@@ -105,6 +105,8 @@ class MedicalAssistant:
     
     def _handle_inicio(self, session: Dict, entities: Dict, message: str) -> str:
         """Estado INICIO - Aguardando informações iniciais"""
+        logger.info(f"Handling INICIO state. Entities: symptoms={len(entities.get('symptoms', {}))}, exams={len(entities.get('exams', {}))}")
+        
         # Extrair sintomas da primeira mensagem
         if entities['symptoms']:
             # Salvar sintomas

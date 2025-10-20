@@ -181,10 +181,15 @@ class RulesEngine:
         if not active_rules:
             return 0.0
         
-        # Verificar combinações especiais
+        # Verificar combinações especiais (ordenadas por maior probabilidade)
         active_set = frozenset(active_rules)
         
-        for combo, probability in self.special_combinations.items():
+        # Ordenar combinações por probabilidade (maior primeiro)
+        sorted_combos = sorted(self.special_combinations.items(), 
+                              key=lambda x: x[1], 
+                              reverse=True)
+        
+        for combo, probability in sorted_combos:
             if combo.issubset(active_set):
                 logger.info(f"📊 Combinação especial detectada: {combo} = {probability*100}%")
                 return probability
