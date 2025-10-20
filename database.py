@@ -58,6 +58,71 @@ class Database:
                 )
             ''')
             
+            # Table for clinical sessions
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS sessions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    phone_number TEXT NOT NULL,
+                    patient_id TEXT,
+                    state TEXT NOT NULL,
+                    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    completed BOOLEAN DEFAULT 0,
+                    FOREIGN KEY (phone_number) REFERENCES users(phone_number)
+                )
+            ''')
+            
+            # Table for clinical cases
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS clinical_cases (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id INTEGER NOT NULL,
+                    patient_id TEXT,
+                    diagnosis TEXT,
+                    probability REAL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    completed BOOLEAN DEFAULT 0,
+                    FOREIGN KEY (session_id) REFERENCES sessions(id)
+                )
+            ''')
+            
+            # Table for collected symptoms
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS symptoms_collected (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id INTEGER NOT NULL,
+                    symptom_type TEXT NOT NULL,
+                    value TEXT NOT NULL,
+                    collected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (case_id) REFERENCES clinical_cases(id)
+                )
+            ''')
+            
+            # Table for collected exams
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS exams_collected (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id INTEGER NOT NULL,
+                    exam_type TEXT NOT NULL,
+                    result TEXT NOT NULL,
+                    collected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (case_id) REFERENCES clinical_cases(id)
+                )
+            ''')
+            
+            # Table for decision log (audit trail)
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS decision_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id INTEGER NOT NULL,
+                    active_rules TEXT NOT NULL,
+                    probability REAL NOT NULL,
+                    recommendation TEXT,
+                    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (case_id) REFERENCES clinical_cases(id)
+                )
+            ''')
+            
             conn.commit()
             conn.close()
             logger.info("Database initialized successfully")
@@ -186,3 +251,300 @@ class Database:
         except Exception as e:
             logger.error(f"Error getting stats: {str(e)}")
             return {}
+    
+    # ==================== MÉTODOS PARA SESSÕES CLÍNICAS ====================
+    
+    def create_session(self, phone_number: str, patient_id: Optional[str] = None) -> int:
+        """Create a new clinical session"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                INSERT INTO sessions (phone_number, patient_id, state)
+                VALUES (?, ?, 'INICIO')
+            ''', (phone_number, patient_id))
+            
+            session_id = cursor.lastrowid
+            conn.commit()
+            conn.close()
+            
+            logger.info(f"Session created: {session_id} for {phone_number}")
+            return session_id
+        except Exception as e:
+            logger.error(f"Error creating session: {str(e)}")
+            raise
+    
+    def get_active_session(self, phone_number: str) -> Optional[Dict]:
+        """Get active (incomplete) session for a phone number"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT id, patient_id, state, started_at, updated_at
+                FROM sessions
+                WHERE phone_number = ? AND completed = 0
+                ORDER BY started_at DESC
+                LIMIT 1
+            ''', (phone_number,))
+            
+            row = cursor.fetchone()
+            conn.close()
+            
+            if row:
+                return {
+                    'id': row[0],
+                    'patient_id': row[1],
+                    'state': row[2],
+                    'started_at': row[3],
+                    'updated_at': row[4]
+                }
+            return None
+        except Exception as e:
+            logger.error(f"Error getting active session: {str(e)}")
+            return None
+    
+    def update_session_state(self, session_id: int, new_state: str):
+        """Update session state"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE sessions 
+                SET state = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ''', (new_state, session_id))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Session {session_id} updated to state: {new_state}")
+        except Exception as e:
+            logger.error(f"Error updating session state: {str(e)}")
+            raise
+    
+    def complete_session(self, session_id: int):
+        """Mark session as completed"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE sessions 
+                SET completed = 1, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ''', (session_id,))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Session {session_id} completed")
+        except Exception as e:
+            logger.error(f"Error completing session: {str(e)}")
+            raise
+    
+    # ==================== MÉTODOS PARA CASOS CLÍNICOS ====================
+    
+    def create_clinical_case(self, session_id: int, patient_id: Optional[str] = None) -> int:
+        """Create a new clinical case"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                INSERT INTO clinical_cases (session_id, patient_id, diagnosis)
+                VALUES (?, ?, 'Tuberculose Pulmonar')
+            ''', (session_id, patient_id))
+            
+            case_id = cursor.lastrowid
+            conn.commit()
+            conn.close()
+            
+            logger.info(f"Clinical case created: {case_id}")
+            return case_id
+        except Exception as e:
+            logger.error(f"Error creating clinical case: {str(e)}")
+            raise
+    
+    def get_case_by_session(self, session_id: int) -> Optional[Dict]:
+        """Get clinical case for a session"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT id, patient_id, diagnosis, probability, created_at, completed
+                FROM clinical_cases
+                WHERE session_id = ?
+                ORDER BY created_at DESC
+                LIMIT 1
+            ''', (session_id,))
+            
+            row = cursor.fetchone()
+            conn.close()
+            
+            if row:
+                return {
+                    'id': row[0],
+                    'patient_id': row[1],
+                    'diagnosis': row[2],
+                    'probability': row[3],
+                    'created_at': row[4],
+                    'completed': row[5]
+                }
+            return None
+        except Exception as e:
+            logger.error(f"Error getting case: {str(e)}")
+            return None
+    
+    def update_case_probability(self, case_id: int, probability: float):
+        """Update case probability"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE clinical_cases 
+                SET probability = ?
+                WHERE id = ?
+            ''', (probability, case_id))
+            
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error updating probability: {str(e)}")
+            raise
+    
+    def complete_case(self, case_id: int):
+        """Mark case as completed"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE clinical_cases 
+                SET completed = 1
+                WHERE id = ?
+            ''', (case_id,))
+            
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            logger.error(f"Error completing case: {str(e)}")
+            raise
+    
+    # ==================== MÉTODOS PARA SINTOMAS ====================
+    
+    def add_symptom(self, case_id: int, symptom_type: str, value: str):
+        """Add a symptom to a case"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                INSERT INTO symptoms_collected (case_id, symptom_type, value)
+                VALUES (?, ?, ?)
+            ''', (case_id, symptom_type, value))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Symptom added to case {case_id}: {symptom_type}")
+        except Exception as e:
+            logger.error(f"Error adding symptom: {str(e)}")
+            raise
+    
+    def get_symptoms(self, case_id: int) -> List[Dict]:
+        """Get all symptoms for a case"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT symptom_type, value, collected_at
+                FROM symptoms_collected
+                WHERE case_id = ?
+            ''', (case_id,))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [
+                {
+                    'symptom_type': row[0],
+                    'value': row[1],
+                    'collected_at': row[2]
+                }
+                for row in rows
+            ]
+        except Exception as e:
+            logger.error(f"Error getting symptoms: {str(e)}")
+            return []
+    
+    # ==================== MÉTODOS PARA EXAMES ====================
+    
+    def add_exam(self, case_id: int, exam_type: str, result: str):
+        """Add an exam result to a case"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                INSERT INTO exams_collected (case_id, exam_type, result)
+                VALUES (?, ?, ?)
+            ''', (case_id, exam_type, result))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Exam added to case {case_id}: {exam_type} = {result}")
+        except Exception as e:
+            logger.error(f"Error adding exam: {str(e)}")
+            raise
+    
+    def get_exams(self, case_id: int) -> List[Dict]:
+        """Get all exams for a case"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT exam_type, result, collected_at
+                FROM exams_collected
+                WHERE case_id = ?
+            ''', (case_id,))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [
+                {
+                    'exam_type': row[0],
+                    'result': row[1],
+                    'collected_at': row[2]
+                }
+                for row in rows
+            ]
+        except Exception as e:
+            logger.error(f"Error getting exams: {str(e)}")
+            return []
+    
+    # ==================== LOG DE DECISÕES ====================
+    
+    def log_decision(self, case_id: int, active_rules: List[str], probability: float, recommendation: Optional[str] = None):
+        """Log a diagnostic decision for audit trail"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            rules_json = json.dumps(active_rules)
+            
+            cursor.execute('''
+                INSERT INTO decision_log (case_id, active_rules, probability, recommendation)
+                VALUES (?, ?, ?, ?)
+            ''', (case_id, rules_json, probability, recommendation))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Decision logged for case {case_id}: {probability}%")
+        except Exception as e:
+            logger.error(f"Error logging decision: {str(e)}")
+            raise

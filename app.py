@@ -7,6 +7,7 @@ from twilio.rest import Client
 from dotenv import load_dotenv
 from functools import wraps
 from database import Database
+from medical_assistant import MedicalAssistant
 
 # Configure logging
 logging.basicConfig(
@@ -43,6 +44,14 @@ try:
     logger.info("Successfully initialized Database")
 except Exception as e:
     logger.error(f"Failed to initialize Database: {str(e)}")
+    raise
+
+# Initialize Medical Assistant
+try:
+    medical_assistant = MedicalAssistant(db)
+    logger.info("Successfully initialized Medical Assistant")
+except Exception as e:
+    logger.error(f"Failed to initialize Medical Assistant: {str(e)}")
     raise
 
 # Initialize Twilio client
@@ -108,8 +117,8 @@ def webhook():
         db.save_user(sender)
         db.save_message(sender, 'inbound', incoming_msg, message_sid, 'received')
         
-        # Process the message (simple response for now)
-        response_text = process_message(incoming_msg.lower(), sender)
+        # Process the message with Medical Assistant
+        response_text = medical_assistant.process_message(sender, incoming_msg)
         
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
@@ -124,39 +133,6 @@ def webhook():
     except Exception as e:
         logger.error(f"❌ Error processing webhook: {str(e)}", exc_info=True)
         return jsonify({'error': 'Internal server error'}), 500
-
-def process_message(message: str, sender: str) -> str:
-    """Process incoming message and return response"""
-    # Simple response logic - this will be replaced with your medical rules system
-    if not message:
-        return "Por favor, envie uma mensagem válida."
-    
-    if any(greeting in message for greeting in ['oi', 'olá', 'ola', 'eae', 'e aí', 'e ai']):
-        return (
-            "Olá! Eu sou seu assistente médico virtual. "
-            "Como posso te ajudar hoje?\n\n"
-            "Você pode me perguntar sobre:\n"
-            "• Sintomas\n"
-            "• Medicamentos\n"
-            "• Primeiros socorros\n"
-            "• E mais..."
-        )
-    elif 'ajuda' in message or 'help' in message:
-        return (
-            "Estou aqui para ajudar! Você pode me perguntar sobre:\n\n"
-            "• Informações sobre medicamentos\n"
-            "• Verificação de sintomas\n"
-            "• Primeiros socorros\n"
-            "• Dicas de saúde\n\n"
-            "Sobre o que você gostaria de saber?"
-        )
-    else:
-        return (
-            "Obrigado pela sua mensagem! No momento, estou em fase de desenvolvimento. "
-            "Em breve, poderei ajudar com informações médicas.\n\n"
-            "Por enquanto, posso te ajudar com informações sobre sintomas, medicamentos ou primeiros socorros. "
-            "O que você gostaria de saber?"
-        )
 
 @app.route('/status', methods=['POST'])
 @twilio_webhook

@@ -1,0 +1,217 @@
+"""
+WhatsApp Interface - Formatação de Mensagens
+Formata mensagens com emojis e estrutura clara para WhatsApp
+"""
+
+import logging
+from typing import List, Dict, Optional
+from ontology import SessionState
+
+logger = logging.getLogger(__name__)
+
+
+class WhatsAppFormatter:
+    """Formata mensagens para interface do WhatsApp"""
+    
+    def format_greeting(self) -> str:
+        """Mensagem de boas-vindas"""
+        return (
+            "Olá, Dr(a)! 👨‍⚕️\n\n"
+            "Sou seu assistente para diagnóstico de Tuberculose Pulmonar.\n\n"
+            "Como posso ajudar?\n"
+            "• Digite NOVO para avaliar um paciente\n"
+            "• Digite AJUDA para ver comandos\n"
+            "• Digite REGRAS para ver critérios diagnósticos"
+        )
+    
+    def format_new_case_prompt(self) -> str:
+        """Solicita informações sobre novo caso"""
+        return (
+            "📋 NOVO CASO\n\n"
+            "Vamos iniciar a avaliação.\n\n"
+            "Me conte sobre os sintomas do paciente, ou\n"
+            "digite o ID do paciente (opcional)."
+        )
+    
+    def format_symptom_question(self, symptom_name: str, is_first: bool = False) -> str:
+        """Pergunta sobre um sintoma específico"""
+        messages = {
+            'tosse_cronica': "O paciente apresenta tosse há mais de 3 semanas?\n\nResponda: Sim, Não, ou informe a duração",
+            'febre': "O paciente tem febre diária?",
+            'perda_peso': "O paciente apresenta perda de peso não intencional?",
+            'sudorese_noturna': "O paciente relata sudorese noturna?"
+        }
+        
+        question = messages.get(symptom_name, f"O paciente apresenta {symptom_name}?")
+        
+        if is_first:
+            return f"🩺 SINTOMAS CLÍNICOS\n\n{question}"
+        else:
+            return question
+    
+    def format_symptom_confirmation(self, symptoms_collected: Dict) -> str:
+        """Confirma sintomas coletados"""
+        lines = ["✅ Sintomas registrados:\n"]
+        
+        symptom_names = {
+            'tosse_cronica': 'Tosse',
+            'febre': 'Febre diária',
+            'perda_peso': 'Perda de peso',
+            'sudorese_noturna': 'Sudorese noturna'
+        }
+        
+        for symptom_id, value in symptoms_collected.items():
+            name = symptom_names.get(symptom_id, symptom_id)
+            if 'semanas' in value:
+                lines.append(f"• {name}: {value} ✓")
+            else:
+                lines.append(f"• {name} ✓")
+        
+        return "\n".join(lines)
+    
+    def format_image_exam_question(self) -> str:
+        """Pergunta sobre exames de imagem"""
+        return (
+            "🔬 EXAMES DE IMAGEM\n\n"
+            "O paciente realizou Raio-X ou Tomografia de tórax?\n\n"
+            "Se sim, descreva os achados ou informe:\n"
+            "• Normal\n"
+            "• Condensação/infiltrado\n"
+            "• Derrame pleural\n"
+            "• Cavitação\n\n"
+            "Ou responda: Não realizou"
+        )
+    
+    def format_lab_exam_question(self) -> str:
+        """Pergunta sobre exames laboratoriais"""
+        return (
+            "🧪 EXAMES LABORATORIAIS\n\n"
+            "O paciente realizou:\n\n"
+            "1️⃣ Baciloscopia de escarro?\n"
+            "2️⃣ Cultura para BK?\n"
+            "3️⃣ IGRA/Quantiferon?\n"
+            "4️⃣ PPD/Prova Tuberculínica?\n\n"
+            "Informe os resultados (positivo/negativo)\n"
+            "ou responda: Não realizou"
+        )
+    
+    def format_probability_update(self, active_rules: List[str], 
+                                  probability: float,
+                                  explanation: str) -> str:
+        """Formata atualização de probabilidade"""
+        return explanation
+    
+    def format_case_summary(self, session_data: Dict, active_rules: List[str], 
+                           probability: float) -> str:
+        """Formata resumo completo do caso"""
+        lines = ["📄 RESUMO DO CASO\n"]
+        
+        # Sintomas
+        symptoms = session_data.get('collected_data', {}).get('symptoms', {})
+        if symptoms:
+            lines.append("🩺 Sintomas:")
+            symptom_names = {
+                'tosse_cronica': 'Tosse',
+                'febre': 'Febre',
+                'perda_peso': 'Perda de peso',
+                'sudorese_noturna': 'Sudorese noturna'
+            }
+            for s_id, value in symptoms.items():
+                name = symptom_names.get(s_id, s_id)
+                lines.append(f"  • {name}: {value}")
+            lines.append("")
+        
+        # Exames
+        exams = session_data.get('collected_data', {}).get('exams', {})
+        if exams:
+            lines.append("🔬 Exames:")
+            exam_names = {
+                'raio_x_torax': 'Raio-X tórax',
+                'tomografia_torax': 'Tomografia',
+                'igra': 'IGRA',
+                'ppd': 'PPD',
+                'baciloscopia': 'Baciloscopia',
+                'cultura_escarro': 'Cultura escarro'
+            }
+            for e_id, result in exams.items():
+                name = exam_names.get(e_id, e_id)
+                lines.append(f"  • {name}: {result}")
+            lines.append("")
+        
+        # Regras e probabilidade
+        if active_rules:
+            lines.append(f"📊 Regras ativas: {', '.join(active_rules)}")
+            lines.append(f"📈 Probabilidade: {int(probability*100)}%\n")
+        
+        return "\n".join(lines)
+    
+    def format_save_confirmation(self, case_id: int, probability: float) -> str:
+        """Confirmação de caso salvo"""
+        return (
+            f"✅ CASO SALVO COM SUCESSO\n\n"
+            f"📋 ID do caso: {case_id}\n"
+            f"📊 Probabilidade final: {int(probability*100)}%\n"
+            f"📅 Data: {self._get_current_date()}\n\n"
+            f"Digite NOVO para avaliar outro paciente."
+        )
+    
+    def format_help_menu(self) -> str:
+        """Menu de ajuda com comandos"""
+        return (
+            "📱 COMANDOS DISPONÍVEIS\n\n"
+            "• NOVO - Iniciar nova avaliação\n"
+            "• SALVAR - Salvar e finalizar caso atual\n"
+            "• CANCELAR - Cancelar avaliação atual\n"
+            "• RESUMO - Ver resumo do caso atual\n"
+            "• REGRAS - Ver critérios diagnósticos\n"
+            "• AJUDA - Ver este menu\n\n"
+            "Você também pode conversar naturalmente\n"
+            "descrevendo os sintomas e exames do paciente."
+        )
+    
+    def format_rules_info(self, rules_text: str) -> str:
+        """Formata informações sobre as regras"""
+        return rules_text
+    
+    def format_cancel_confirmation(self) -> str:
+        """Confirmação de cancelamento"""
+        return (
+            "❌ Avaliação cancelada.\n\n"
+            "Digite NOVO para iniciar outra avaliação."
+        )
+    
+    def format_error_message(self, error_type: str = "generic") -> str:
+        """Mensagens de erro"""
+        messages = {
+            "generic": "Desculpe, ocorreu um erro. Por favor, tente novamente.",
+            "no_session": "Nenhuma avaliação em andamento. Digite NOVO para iniciar.",
+            "invalid_input": "Não entendi. Por favor, seja mais específico ou digite AJUDA."
+        }
+        return messages.get(error_type, messages["generic"])
+    
+    def format_thinking_message(self) -> str:
+        """Mensagem enquanto processa"""
+        return "⏳ Analisando..."
+    
+    def format_continuation_prompt(self, next_step: str) -> str:
+        """Pergunta sobre continuar"""
+        prompts = {
+            "more_symptoms": "Há outros sintomas que gostaria de informar?",
+            "more_exams": "Há outros exames que gostaria de informar?",
+            "save_or_continue": "Deseja SALVAR o caso ou CONTINUAR a investigação?"
+        }
+        return prompts.get(next_step, "Como deseja prosseguir?")
+    
+    @staticmethod
+    def _get_current_date() -> str:
+        """Retorna data atual formatada"""
+        from datetime import datetime
+        return datetime.now().strftime("%d/%m/%Y %H:%M")
+    
+    def format_not_understood(self, suggestion: str = "") -> str:
+        """Mensagem quando não entende a entrada"""
+        msg = "🤔 Desculpe, não entendi completamente.\n\n"
+        if suggestion:
+            msg += f"💡 {suggestion}\n\n"
+        msg += "Digite AJUDA para ver comandos disponíveis."
+        return msg
