@@ -100,14 +100,14 @@ TB_SYMPTOMS = {
         id='perda_peso',
         name='Perda de peso',
         category=SymptomCategory.CONSTITUTIONAL,
-        synonyms=['emagrecimento', 'perda de peso', 'emagreceu', 'perdeu peso', 'emagrecer'],
+        synonyms=['emagrecimento', 'perda de peso', 'perda peso', 'emagreceu', 'perdeu peso', 'emagrecer', 'emagrecimento'],
         description='Emagrecimento não intencional'
     ),
     'sudorese_noturna': Symptom(
         id='sudorese_noturna',
         name='Sudorese noturna',
         category=SymptomCategory.CONSTITUTIONAL,
-        synonyms=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna'],
+        synonyms=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna', 'suor', 'suando', 'transpirando'],
         description='Transpiração excessiva durante a noite'
     )
 }

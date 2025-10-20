@@ -162,15 +162,31 @@ class MedicalAssistant:
         # Processar confirmações sim/não
         confirmation = entities['confirmation']
         
-        # Salvar novos sintomas encontrados
+        # Verificar sintomas faltantes ANTES de processar
+        required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
+        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+        
+        # Se recebeu confirmação e há sintoma faltante, está respondendo à última pergunta
+        if confirmation is not None and missing:
+            next_symptom = missing[0]
+            if confirmation:  # Sim
+                self.session_manager.add_symptom(session['id'], next_symptom, 'presente')
+                logger.info(f"Symptom {next_symptom} confirmed by user")
+            else:  # Não
+                # Não salva sintoma ausente, apenas continua
+                logger.info(f"Symptom {next_symptom} denied by user")
+            
+            # Recalcular sintomas faltantes após salvar
+            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+        
+        # Salvar novos sintomas extraídos do texto
         if entities['symptoms']:
             for symptom_id, value in entities['symptoms'].items():
                 if not self.session_manager.has_symptom(session['id'], symptom_id):
                     self.session_manager.add_symptom(session['id'], symptom_id, value)
-        
-        # Verificar se todos os sintomas foram coletados
-        required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+                    
+            # Recalcular sintomas faltantes
+            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
         
         if missing:
             # Perguntar próximo sintoma
