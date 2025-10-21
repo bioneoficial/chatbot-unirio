@@ -79,8 +79,9 @@ class Rule:
     description: str = ""
 
 
-# ==================== SINTOMAS DA TB ====================
+# ==================== SINTOMAS ====================
 
+# Sintomas de Tuberculose
 TB_SYMPTOMS = {
     'tosse_cronica': Symptom(
         id='tosse_cronica',
@@ -109,6 +110,100 @@ TB_SYMPTOMS = {
         category=SymptomCategory.CONSTITUTIONAL,
         synonyms=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna', 'suor', 'suando', 'transpirando'],
         description='Transpiração excessiva durante a noite'
+    )
+}
+
+# Sintomas de Pneumonia
+PNEUMONIA_SYMPTOMS = {
+    'febre_alta': Symptom(
+        id='febre_alta',
+        name='Febre alta (≥38°C)',
+        category=SymptomCategory.SYSTEMIC,
+        synonyms=['febre alta', 'febre acima de 38', 'febre 39', 'febre 40', 'febril', 
+                  'febre elevada', 'temperatura alta', 'hipertermia', 'febrão', 'febre intensa'],
+        description='Febre ≥38°C de início agudo'
+    ),
+    'tosse_produtiva': Symptom(
+        id='tosse_produtiva',
+        name='Tosse produtiva',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['tosse produtiva', 'tosse com catarro', 'tosse com expectoração',
+                  'tosse com secreção', 'catarro', 'escarro', 'expectoração',
+                  'tosse úmida', 'tosse com fleuma', 'tossindo catarro',
+                  'catarro amarelo', 'catarro verde', 'catarro purulento',
+                  'escarro purulento', 'secreção amarelada', 'catarro espesso'],
+        description='Tosse com expectoração purulenta'
+    ),
+    'dor_toracica': Symptom(
+        id='dor_toracica',
+        name='Dor torácica',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['dor torácica', 'dor no peito', 'dor toracica', 'dor ao respirar',
+                  'dor pleurítica', 'dor ao inspirar', 'aperto no peito',
+                  'pontada no peito', 'fisgada no peito', 'dor ao tossir',
+                  'dor no tórax', 'dor lateral do peito'],
+        description='Dor torácica tipo pleurítica'
+    ),
+    'dispneia': Symptom(
+        id='dispneia',
+        name='Falta de ar',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['dispneia', 'falta de ar', 'dispneia aos esforços',
+                  'cansaço', 'canseira', 'fôlego curto', 'dificuldade para respirar',
+                  'respiração difícil', 'fica sem ar', 'ofegante',
+                  'ar curto', 'respiração curta', 'sem fôlego'],
+        description='Dispneia de início agudo'
+    ),
+    'mal_estar': Symptom(
+        id='mal_estar',
+        name='Mal-estar geral',
+        category=SymptomCategory.CONSTITUTIONAL,
+        synonyms=['mal-estar', 'mal estar', 'indisposição', 'prostração',
+                  'fraqueza', 'abatido', 'derrubado', 'mole', 'sem energia',
+                  'cansado', 'fadiga', 'astenia', 'indisposto', 'quebrado'],
+        description='Mal-estar geral e prostração'
+    )
+}
+
+# Sintomas de Asma
+ASMA_SYMPTOMS = {
+    'dispneia_recorrente': Symptom(
+        id='dispneia_recorrente',
+        name='Dispneia recorrente',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['dispneia recorrente', 'crises de falta de ar', 'episódios de dispneia',
+                  'falta de ar às vezes', 'crise asmática', 'crise de asma', 'falta de ar repetida'],
+        description='Episódios recorrentes de falta de ar'
+    ),
+    'chiado': Symptom(
+        id='chiado',
+        name='Chiado no peito (sibilos)',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['chiado', 'chiado no peito', 'sibilância', 'sibilos',
+                  'sibilo', 'piado', 'chia ao respirar', 'peito chiando',
+                  'apito no peito', 'miado', 'ronco no peito',
+                  'chiado ao expirar', 'som de apito', 'peito piando'],
+        description='Sibilância audível - MUITO ESPECÍFICO DE ASMA'
+    ),
+    'tosse_seca': Symptom(
+        id='tosse_seca',
+        name='Tosse seca',
+        category=SymptomCategory.RESPIRATORY,
+        synonyms=['tosse seca', 'tosse sem catarro', 'tosse improdutiva',
+                  'tosse irritativa', 'tosse noturna', 'tosse pela manhã',
+                  'tosse ao dormir', 'tosse que acorda', 'tosse de madrugada',
+                  'tosse à noite', 'tosse matinal'],
+        description='Tosse seca, especialmente noturna/matinal'
+    ),
+    'desencadeantes': Symptom(
+        id='desencadeantes',
+        name='Desencadeantes identificados',
+        category=SymptomCategory.SYSTEMIC,
+        synonyms=['após exercício', 'ao correr', 'ao fazer esporte', 'atividade física',
+                  'poeira', 'pó', 'ácaro', 'mofo', 'pelo de animal',
+                  'fumaça', 'cigarro', 'cheiro forte', 'perfume',
+                  'frio', 'tempo frio', 'ar frio', 'ar condicionado'],
+        description='Sintomas desencadeados por alérgenos, exercício ou irritantes'
     )
 }
 
@@ -160,6 +255,90 @@ TB_EXAMS = {
         type=ExamType.LABORATORY,
         synonyms=['cultura', 'cultura de escarro', 'cultura bk', 'cultura para bk'],
         description='Cultura para Mycobacterium tuberculosis'
+    )
+}
+
+# Exames de Pneumonia
+PNEUMONIA_EXAMS = {
+    'raio_x_torax': Exam(
+        id='raio_x_torax',
+        name='Raio-X de tórax',
+        type=ExamType.IMAGE,
+        synonyms=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
+        description='Radiografia de tórax'
+    ),
+    'hemograma': Exam(
+        id='hemograma',
+        name='Hemograma',
+        type=ExamType.LABORATORY,
+        synonyms=['hemograma', 'hemograma completo', 'hemo', 'exame de sangue',
+                  'leucocitose', 'leucócitos', 'desvio esquerda', 'desvio à esquerda'],
+        description='Hemograma com leucocitose e desvio à esquerda'
+    ),
+    'pcr': Exam(
+        id='pcr',
+        name='PCR',
+        type=ExamType.LABORATORY,
+        synonyms=['pcr', 'proteína c reativa', 'proteina c reativa',
+                  'pcr elevado', 'pcr alto', 'pcr aumentado'],
+        description='Proteína C Reativa'
+    ),
+    'procalcitonina': Exam(
+        id='procalcitonina',
+        name='Procalcitonina',
+        type=ExamType.LABORATORY,
+        synonyms=['procalcitonina', 'pct', 'procalcitonina elevada',
+                  'procalcitonina alta', 'procalcitonina aumentada'],
+        description='Procalcitonina sérica'
+    ),
+    'cultura_escarro': Exam(
+        id='cultura_escarro',
+        name='Cultura de escarro',
+        type=ExamType.LABORATORY,
+        synonyms=['cultura', 'cultura de escarro', 'cultura escarro',
+                  'escarro cultura', 'bacterioscopia', 'pneumococo', 'streptococcus',
+                  'haemophilus', 'staphylococcus', 'klebsiella'],
+        description='Cultura de escarro para bactérias'
+    )
+}
+
+# Exames de Asma
+ASMA_EXAMS = {
+    'espirometria': Exam(
+        id='espirometria',
+        name='Espirometria',
+        type=ExamType.CLINICAL,
+        synonyms=['espirometria', 'prova de função pulmonar', 'pfp',
+                  'teste de sopro', 'exame do pulmão', 'teste pulmonar',
+                  'vef1', 'vef 1', 'reversibilidade', 'broncodilatador'],
+        description='Espirometria com prova broncodilatadora'
+    ),
+    'broncoprovocacao': Exam(
+        id='broncoprovocacao',
+        name='Teste de broncoprovocação',
+        type=ExamType.CLINICAL,
+        synonyms=['broncoprovocação', 'teste de metacolina',
+                  'teste de exercício', 'provocação brônquica',
+                  'teste de hiperresponsividade', 'metacolina'],
+        description='Teste de broncoprovocação'
+    ),
+    'feno': Exam(
+        id='feno',
+        name='FeNO',
+        type=ExamType.LABORATORY,
+        synonyms=['feno', 'óxido nítrico', 'oxido nitrico exalado',
+                  'no exalado', 'feno elevado', 'feno alto'],
+        description='Óxido nítrico exalado'
+    ),
+    'resposta_terapeutica': Exam(
+        id='resposta_terapeutica',
+        name='Resposta terapêutica',
+        type=ExamType.CLINICAL,
+        synonyms=['broncodilatador', 'bd', 'bombinha', 'salbutamol',
+                  'melhora com bd', 'respondeu ao bd', 'aliviou com bombinha',
+                  'corticoide inalatório', 'budesonida', 'fluticasona',
+                  'resposta ao tratamento', 'melhorou com remédio'],
+        description='Resposta a broncodilatador ou corticoide inalatório'
     )
 }
 
@@ -245,14 +424,203 @@ TB_RULES = {
     )
 }
 
+# Regras de Pneumonia
+PNEUMONIA_RULES = {
+    'R1': Rule(
+        id='R1',
+        name='Sintomas Clínicos',
+        conditions={
+            'febre_alta': True,
+            'tosse_produtiva': True,
+            'dor_toracica': True,
+            'dispneia': True,
+            'mal_estar': True
+        },
+        probability=0.30,
+        disease_id='pneumonia',
+        requires_all=True,
+        description='Sintomas clínicos de pneumonia: febre alta, tosse produtiva, dor torácica, dispneia e mal-estar'
+    ),
+    'R2': Rule(
+        id='R2',
+        name='Exames de Imagem Sugestivos',
+        conditions={
+            'raio_x_consolidacao': True,
+            'raio_x_infiltrado': True,
+            'raio_x_broncograma': True,
+            'raio_x_derrame': True
+        },
+        probability=0.40,
+        disease_id='pneumonia',
+        requires_all=False,
+        description='Raio-X com consolidação alveolar, infiltrado lobar, broncograma aéreo ou derrame pleural'
+    ),
+    'R3': Rule(
+        id='R3',
+        name='Hemograma Alterado',
+        conditions={
+            'leucocitose': True,
+            'desvio_esquerda': True
+        },
+        probability=0.40,
+        disease_id='pneumonia',
+        requires_all=True,
+        description='Hemograma com leucocitose (>10.000/mm³) e desvio à esquerda'
+    ),
+    'R4': Rule(
+        id='R4',
+        name='Marcadores Inflamatórios Elevados',
+        conditions={
+            'pcr_elevado': True,
+            'procalcitonina_elevada': True
+        },
+        probability=0.40,
+        disease_id='pneumonia',
+        requires_all=False,
+        description='PCR e/ou procalcitonina elevadas'
+    ),
+    'R5': Rule(
+        id='R5',
+        name='Exame Confirmatório',
+        conditions={
+            'cultura_positiva': True
+        },
+        probability=0.80,
+        disease_id='pneumonia',
+        requires_all=False,
+        description='Cultura de escarro positiva para bactéria'
+    )
+}
+
+# Regras de Asma
+ASMA_RULES = {
+    'R1': Rule(
+        id='R1',
+        name='Sintomas Clínicos',
+        conditions={
+            'dispneia_recorrente': True,
+            'chiado': True,
+            'tosse_seca': True,
+            'desencadeantes': True
+        },
+        probability=0.30,
+        disease_id='asma',
+        requires_all=True,
+        description='Sintomas clínicos de asma: dispneia recorrente, chiado, tosse seca e desencadeantes'
+    ),
+    'R2': Rule(
+        id='R2',
+        name='Espirometria com Reversibilidade',
+        conditions={
+            'vef1_reduzido': True,
+            'reversibilidade_positiva': True
+        },
+        probability=0.40,
+        disease_id='asma',
+        requires_all=True,
+        description='VEF1 reduzido com reversibilidade ≥12% após broncodilatador'
+    ),
+    'R3': Rule(
+        id='R3',
+        name='Teste de Broncoprovocação Positivo',
+        conditions={
+            'broncoprovocacao_positiva': True
+        },
+        probability=0.40,
+        disease_id='asma',
+        requires_all=True,
+        description='Hiperresponsividade brônquica demonstrada'
+    ),
+    'R4': Rule(
+        id='R4',
+        name='FeNO Elevado',
+        conditions={
+            'feno_elevado': True
+        },
+        probability=0.40,
+        disease_id='asma',
+        requires_all=True,
+        description='FeNO >35 ppb indicando inflamação eosinofílica'
+    ),
+    'R5': Rule(
+        id='R5',
+        name='Resposta Terapêutica',
+        conditions={
+            'resposta_bd': True,
+            'resposta_corticoide': True
+        },
+        probability=0.80,
+        disease_id='asma',
+        requires_all=False,
+        description='Melhora significativa com broncodilatador ou corticoide inalatório'
+    )
+}
+
 
 # ==================== COMBINAÇÕES ESPECIAIS ====================
 
-SPECIAL_COMBINATIONS = {
+# Combinações TB
+TB_COMBINATIONS = {
     frozenset(['R1', 'R2']): 0.70,
     frozenset(['R1', 'R3']): 0.70,
     frozenset(['R1', 'R4']): 0.70,
     frozenset(['R1', 'R5']): 0.95
+}
+
+# Combinações Pneumonia
+PNEUMONIA_COMBINATIONS = {
+    frozenset(['R1', 'R2']): 0.70,
+    frozenset(['R1', 'R3']): 0.70,
+    frozenset(['R1', 'R4']): 0.70,
+    frozenset(['R1', 'R5']): 0.95
+}
+
+# Combinações Asma
+ASMA_COMBINATIONS = {
+    frozenset(['R1', 'R2']): 0.70,
+    frozenset(['R1', 'R3']): 0.70,
+    frozenset(['R1', 'R4']): 0.70,
+    frozenset(['R1', 'R5']): 0.95
+}
+
+
+# ==================== ESTRUTURA MULTI-DOENÇAS ====================
+
+# Estrutura hierárquica unificada para todas as doenças
+MULTI_DISEASE_SYSTEM = {
+    'tuberculose': {
+        'name': 'Tuberculose Pulmonar',
+        'short_name': 'TB',
+        'emoji': '🦠',
+        'icd_code': 'A15.0',
+        'symptoms': TB_SYMPTOMS,
+        'exams': TB_EXAMS,
+        'rules': TB_RULES,
+        'combinations': TB_COMBINATIONS,
+        'description': 'Tuberculose do pulmão confirmada por exame bacteriológico e histológico'
+    },
+    'pneumonia': {
+        'name': 'Pneumonia Pulmonar',
+        'short_name': 'Pneumonia',
+        'emoji': '🫁',
+        'icd_code': 'J18.9',
+        'symptoms': PNEUMONIA_SYMPTOMS,
+        'exams': PNEUMONIA_EXAMS,
+        'rules': PNEUMONIA_RULES,
+        'combinations': PNEUMONIA_COMBINATIONS,
+        'description': 'Pneumonia bacteriana confirmada ou provável'
+    },
+    'asma': {
+        'name': 'Asma Pulmonar',
+        'short_name': 'Asma',
+        'emoji': '🌬️',
+        'icd_code': 'J45.9',
+        'symptoms': ASMA_SYMPTOMS,
+        'exams': ASMA_EXAMS,
+        'rules': ASMA_RULES,
+        'combinations': ASMA_COMBINATIONS,
+        'description': 'Asma brônquica confirmada'
+    }
 }
 
 
