@@ -218,11 +218,42 @@ class MedicalAssistant:
                 self.session_manager.add_symptom(session['id'], next_symptom, 'presente')
                 logger.info(f"Symptom {next_symptom} confirmed by user")
             else:  # Não
-                # Não salva sintoma ausente, apenas continua
-                logger.info(f"Symptom {next_symptom} denied by user")
+                # CRITICAL FIX: Salvar como ausente para não perguntar novamente
+                self.session_manager.add_symptom(session['id'], next_symptom, 'ausente')
+                logger.info(f"Symptom {next_symptom} denied by user - saved as 'ausente'")
             
             # Recalcular sintomas faltantes após salvar
             missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+        
+        # CRITICAL FIX: Processar durações específicas (ex: "2 semanas", "1 mês")
+        # Se usuário informou duração mas não detectou confirmação
+        elif confirmation is None and missing:
+            message_lower = message.lower()
+            # Detectar padrões de duração curta para tosse
+            if 'tosse_cronica' in missing:
+                import re
+                duration_match = re.search(r'(\d+)\s*(semana|dia|mês|mes)', message_lower)
+                if duration_match:
+                    num = int(duration_match.group(1))
+                    unit = duration_match.group(2)
+                    
+                    # Converter para semanas
+                    weeks = num
+                    if 'dia' in unit:
+                        weeks = num / 7
+                    elif 'mês' in unit or 'mes' in unit:
+                        weeks = num * 4
+                    
+                    if weeks < 3:
+                        # Tosse < 3 semanas = não é crônica
+                        self.session_manager.add_symptom(session['id'], 'tosse_cronica', f'{message} (< 3 semanas)')
+                        logger.info(f"Short duration cough detected: {weeks} weeks - marked as not chronic")
+                        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+                    elif weeks >= 3:
+                        # Tosse >= 3 semanas = é crônica
+                        self.session_manager.add_symptom(session['id'], 'tosse_cronica', f'{num} {unit}')
+                        logger.info(f"Chronic cough detected: {weeks} weeks")
+                        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
         
         # Salvar novos sintomas extraídos do texto
         if entities['symptoms']:
