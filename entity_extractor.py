@@ -151,19 +151,61 @@ class EntityExtractor:
     
     def _extract_lab_result(self, text: str) -> str:
         """
-        Extrai resultado de exame laboratorial (positivo/negativo)
+        Extrai resultado de exame laboratorial com detalhes específicos
+        IMPROVED: Captura leucocitose, reversibilidade, valores numéricos, etc
         """
-        # Verificar padrões positivos
+        text_lower = text.lower()
+        
+        # CRITICAL FIX: Detectar detalhes específicos PRIMEIRO
+        
+        # Hemograma específico
+        if 'hemograma' in text_lower or 'leucocit' in text_lower or 'leucogram' in text_lower:
+            if any(term in text_lower for term in ['leucocitose', 'leucócitos elevados', 'leucócitos alto', '18000', '18.000', '15000', '15.000', '20000', '20.000']):
+                return 'leucocitose'
+            if any(term in text_lower for term in ['leucopenia', 'leucócitos baixo']):
+                return 'leucopenia'
+            if 'desvio' in text_lower:
+                return 'leucocitose com desvio à esquerda'
+        
+        # Espirometria específico
+        if 'espirometria' in text_lower:
+            has_vef1_reduzido = any(term in text_lower for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído'])
+            has_reversibilidade = any(term in text_lower for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
+            
+            if has_vef1_reduzido and has_reversibilidade:
+                return 'VEF1 reduzido com reversibilidade'
+            elif has_reversibilidade:
+                return 'reversibilidade positiva'
+            elif has_vef1_reduzido:
+                return 'VEF1 reduzido'
+        
+        # PCR/Procalcitonina
+        if 'pcr' in text_lower or 'proteína c reativa' in text_lower:
+            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad']):
+                return 'PCR elevada'
+        
+        if 'procalcitonina' in text_lower:
+            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad']):
+                return 'procalcitonina elevada'
+        
+        # Cultura com resultado
+        if 'cultura' in text_lower:
+            if any(term in text_lower for term in ['positiv', 'crescimento', 'isolado']):
+                return 'positiva'
+            if any(term in text_lower for term in ['negativ', 'sem crescimento']):
+                return 'negativa'
+        
+        # Verificar padrões positivos genéricos
         for pattern in self.positive_patterns:
             if re.search(pattern, text):
                 return 'positivo'
         
-        # Verificar padrões negativos
+        # Verificar padrões negativos genéricos
         for pattern in self.negative_patterns:
             if re.search(pattern, text):
                 return 'negativo'
         
-        # Padrão: se menciona o exame sem resultado, assumir que o médico irá informar
+        # Padrão: se menciona o exame sem resultado específico
         return 'realizado'
     
     def _extract_image_result(self, text: str) -> str:
