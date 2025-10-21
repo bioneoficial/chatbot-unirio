@@ -243,6 +243,125 @@ class TBRulesEngine(BaseRulesEngine):
         return baciloscopia_positiva or cultura_positiva
 
 
+# ==================== PNEUMONIA RULES ENGINE ====================
+
+class PneumoniaRulesEngine(BaseRulesEngine):
+    """
+    Engine de regras para Pneumonia Pulmonar
+    Implementa 5 regras diagnósticas
+    """
+    
+    def __init__(self):
+        super().__init__('pneumonia')
+    
+    def _evaluate_rule_1(self, collected_data: Dict) -> bool:
+        """
+        R1 - Sintomas Clínicos de Pneumonia (30%)
+        Requer: febre alta + tosse produtiva + dor torácica + dispneia + mal-estar
+        """
+        symptoms = collected_data.get('symptoms', {})
+        
+        # Verificar todos os sintomas obrigatórios
+        febre_alta = 'febre_alta' in symptoms or ('febre' in symptoms and 
+                     any(term in symptoms.get('febre', '').lower() for term in ['alta', '38', '39', '40']))
+        
+        tosse_produtiva = 'tosse_produtiva' in symptoms or any(
+            term in str(symptoms.get('tosse_cronica', '')).lower() + str(symptoms.get('tosse_seca', '')).lower()
+            for term in ['catarro', 'escarro', 'produtiva', 'expectoração']
+        )
+        
+        dor_toracica = 'dor_toracica' in symptoms
+        dispneia = 'dispneia' in symptoms
+        mal_estar = 'mal_estar' in symptoms
+        
+        # TODOS os sintomas devem estar presentes
+        return febre_alta and tosse_produtiva and dor_toracica and dispneia and mal_estar
+    
+    def _evaluate_rule_2(self, collected_data: Dict) -> bool:
+        """
+        R2 - Exames de Imagem Sugestivos (40%)
+        Requer: Raio-X com consolidação, infiltrado lobar, broncograma aéreo ou derrame pleural
+        """
+        exams = collected_data.get('exams', {})
+        
+        # Verificar Raio-X
+        raio_x = exams.get('raio_x_torax', '').lower()
+        
+        findings = [
+            'consolidacao', 'consolidação', 'consolidação alveolar',
+            'infiltrado lobar', 'infiltrado', 'infiltração',
+            'broncograma', 'broncograma aéreo', 'broncograma aereo',
+            'derrame pleural', 'derrame', 'efusão pleural'
+        ]
+        
+        # PELO MENOS UM achado deve estar presente
+        return any(finding in raio_x for finding in findings)
+    
+    def _evaluate_rule_3(self, collected_data: Dict) -> bool:
+        """
+        R3 - Hemograma Alterado (40%)
+        Requer: Leucocitose (>10.000/mm³) E desvio à esquerda
+        """
+        exams = collected_data.get('exams', {})
+        hemograma = exams.get('hemograma', '').lower()
+        
+        # Detectar leucocitose
+        leucocitose = any(term in hemograma for term in [
+            'leucocitose', 'leucócitos elevados', 'leucócitos altos',
+            'leuco alto', 'gb elevado', 'leucocitos aumentados'
+        ])
+        
+        # Detectar desvio à esquerda
+        desvio = any(term in hemograma for term in [
+            'desvio à esquerda', 'desvio esquerda', 'desvio',
+            'bastonetes elevados', 'bastões', 'bastonetes',
+            'neutrofilia com desvio', 'neutrofilia'
+        ])
+        
+        # AMBOS devem estar presentes
+        return leucocitose and desvio
+    
+    def _evaluate_rule_4(self, collected_data: Dict) -> bool:
+        """
+        R4 - Marcadores Inflamatórios Elevados (40%)
+        Requer: PCR E/OU Procalcitonina elevadas
+        """
+        exams = collected_data.get('exams', {})
+        
+        # Verificar PCR
+        pcr = exams.get('pcr', '').lower()
+        pcr_elevado = any(term in pcr for term in [
+            'elevado', 'alto', 'aumentado', 'positivo', 'reagente'
+        ]) and 'pcr' in exams
+        
+        # Verificar Procalcitonina
+        pct = exams.get('procalcitonina', '').lower()
+        pct_elevada = any(term in pct for term in [
+            'elevado', 'elevada', 'alto', 'alta', 'aumentado', 'aumentada', 'positivo'
+        ]) and 'procalcitonina' in exams
+        
+        # PELO MENOS UM deve estar elevado
+        return pcr_elevado or pct_elevada
+    
+    def _evaluate_rule_5(self, collected_data: Dict) -> bool:
+        """
+        R5 - Exame Confirmatório (80%)
+        Requer: Cultura de escarro positiva para bactéria
+        """
+        exams = collected_data.get('exams', {})
+        cultura = exams.get('cultura_escarro', '').lower()
+        
+        # Verificar se cultura é positiva para bactérias
+        bacteria_positive = 'positivo' in cultura or any(bacteria in cultura for bacteria in [
+            'streptococcus', 'pneumococo', 's. pneumoniae', 's.pneumoniae',
+            'haemophilus', 'h. influenzae', 'h.influenzae',
+            'staphylococcus', 'klebsiella', 'pseudomonas',
+            'isolado', 'cresceu', 'identificado'
+        ])
+        
+        return bacteria_positive
+
+
 # ==================== FACTORY PATTERN ====================
 
 class RulesEngineFactory:
@@ -252,7 +371,7 @@ class RulesEngineFactory:
     
     _engines = {
         'tuberculose': TBRulesEngine,
-        'pneumonia': None,  # Será adicionado na Fase 2
+        'pneumonia': PneumoniaRulesEngine,  # ✅ ADICIONADO FASE 2
         'asma': None        # Será adicionado na Fase 3
     }
     
