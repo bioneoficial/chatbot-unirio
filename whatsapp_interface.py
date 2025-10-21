@@ -147,10 +147,13 @@ class WhatsAppFormatter:
     
     def format_save_confirmation(self, case_id: int, probability: float) -> str:
         """Confirmação de caso salvo"""
+        # Proteger contra probability None
+        prob_text = f"{int(probability*100)}%" if probability is not None else "N/A"
+        
         return (
             f"✅ CASO SALVO COM SUCESSO\n\n"
             f"📋 ID do caso: {case_id}\n"
-            f"📊 Probabilidade final: {int(probability*100)}%\n"
+            f"📊 Probabilidade final: {prob_text}\n"
             f"📅 Data: {self._get_current_date()}\n\n"
             f"Digite NOVO para avaliar outro paciente."
         )

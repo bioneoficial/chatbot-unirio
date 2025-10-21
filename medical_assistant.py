@@ -268,22 +268,31 @@ class MedicalAssistant:
             # Perguntar próximo sintoma
             return self._ask_specific_symptom(missing[0])
         
-        # Todos sintomas coletados - avaliar regras e prosseguir
+        # Todos sintomas coletados - avaliar TODAS AS DOENÇAS
         response_lines = []
         
-        # Avaliar regras
-        collected_data = self.session_manager.get_collected_data(session['id'])
-        active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+        # Avaliar multi-doenças
+        results = self._evaluate_multi_disease(session['id'])
+        most_likely = results['most_likely']
+        most_likely_prob = results['diseases'][most_likely]['probability']
         
-        # Atualizar probabilidade
-        if probability > 0:
-            self.session_manager.update_probability(session['id'], probability)
-            self.session_manager.log_decision(session['id'], active_rules, probability)
+        # Atualizar probabilidade da doença mais provável
+        if most_likely_prob > 0:
+            self.session_manager.update_probability(session['id'], most_likely_prob)
+            self.session_manager.log_decision(
+                session['id'], 
+                results['diseases'][most_likely]['active_rules'], 
+                most_likely_prob
+            )
         
-        # Mostrar resultado parcial
-        if active_rules:
-            response_lines.append(explanation)
-            response_lines.append("")
+        # Mostrar avaliação multi-doenças (resumida)
+        disease_data = results['diseases'][most_likely]
+        response_lines.append(f"📊 AVALIAÇÃO INICIAL - {disease_data['emoji']} {disease_data['name']}")
+        response_lines.append(f"📈 Probabilidade: {int(most_likely_prob*100)}%")
+        
+        if most_likely_prob >= 0.30:
+            response_lines.append("🟡 SUSPEITA INICIAL")
+        response_lines.append("")
         
         # Mudar para coleta de exames de imagem
         self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
@@ -356,64 +365,63 @@ class MedicalAssistant:
     
     def _transition_to_lab_exams(self, session_id: int) -> str:
         """Transição para coleta de exames laboratoriais"""
-        # Avaliar regras novamente
-        collected_data = self.session_manager.get_collected_data(session_id)
-        active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+        # Avaliar multi-doenças após exames de imagem
+        results = self._evaluate_multi_disease(session_id)
+        most_likely = results['most_likely']
+        most_likely_data = results['diseases'][most_likely]
+        most_likely_prob = most_likely_data['probability']
         
         # Atualizar probabilidade
-        if probability > 0:
-            self.session_manager.update_probability(session_id, probability)
-            self.session_manager.log_decision(session_id, active_rules, probability)
+        if most_likely_prob > 0:
+            self.session_manager.update_probability(session_id, most_likely_prob)
+            self.session_manager.log_decision(
+                session_id, 
+                most_likely_data['active_rules'], 
+                most_likely_prob
+            )
         
         # Mudar estado
         self.session_manager.update_state(session_id, SessionState.COLETANDO_EXAMES_LAB)
         
-        # Resposta
+        # Resposta com avaliação parcial
         lines = []
-        if active_rules:
-            lines.append(explanation)
-            lines.append("")
+        lines.append(f"📊 AVALIAÇÃO PARCIAL - {most_likely_data['emoji']} {most_likely_data['name']}")
+        lines.append(f"📈 Probabilidade: {int(most_likely_prob*100)}%")
         
+        if most_likely_prob >= 0.70:
+            lines.append("⚠️ ALTA SUSPEITA CLÍNICA")
+        elif most_likely_prob >= 0.30:
+            lines.append("🟡 SUSPEITA MODERADA")
+        
+        lines.append("")
         lines.append(self.formatter.format_lab_exam_question())
         
         return "\n".join(lines)
     
     def _transition_to_result(self, session_id: int) -> str:
         """Transição para apresentação de resultado"""
-        # Avaliar regras finais
-        collected_data = self.session_manager.get_collected_data(session_id)
-        active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+        # Avaliar TODAS AS DOENÇAS para resultado final
+        results = self._evaluate_multi_disease(session_id)
+        most_likely = results['most_likely']
+        most_likely_data = results['diseases'][most_likely]
+        most_likely_prob = most_likely_data['probability']
         
         # Atualizar probabilidade
-        if probability > 0:
-            self.session_manager.update_probability(session_id, probability)
-        
-        # Gerar recomendações (legacy TB support)
-        recommendations = self.recommendation_engines['tuberculose'].get_recommendations(
-            active_rules, collected_data, probability
-        )
-        recs_text = self.recommendation_engines['tuberculose'].format_recommendations(recommendations)
-        
-        # Logar decisão final
-        self.session_manager.log_decision(
-            session_id, active_rules, probability, 
-            recommendation=recs_text
-        )
+        if most_likely_prob > 0:
+            self.session_manager.update_probability(session_id, most_likely_prob)
+            self.session_manager.log_decision(
+                session_id, 
+                most_likely_data['active_rules'], 
+                most_likely_prob
+            )
         
         # Mudar estado
         self.session_manager.update_state(session_id, SessionState.APRESENTANDO_RESULTADO)
         
-        # Resposta
-        lines = [
-            "📊 RESULTADO FINAL\n",
-            explanation,
-            "",
-            recs_text,
-            "",
-            "Deseja SALVAR o caso ou CONTINUAR a investigação?"
-        ]
+        # Apresentar resultado multi-doenças
+        presentation = self._present_multi_disease_results(session_id, results)
         
-        return "\n".join(lines)
+        return presentation + "\n\nDeseja SALVAR o caso ou CONTINUAR a investigação?"
     
     def _generate_current_summary(self, session: Dict) -> str:
         """Gera resumo do estado atual"""
