@@ -152,13 +152,55 @@ class EntityExtractor:
     def _extract_lab_result(self, text: str) -> str:
         """
         Extrai resultado de exame laboratorial com detalhes específicos
-        IMPROVED: Captura leucocitose, reversibilidade, valores numéricos, etc
+        MULTI-DISEASE: Cobre TODOS os exames das 3 doenças (TB, Pneumonia, Asma)
         """
         text_lower = text.lower()
         
-        # CRITICAL FIX: Detectar detalhes específicos PRIMEIRO
+        # ==================== TUBERCULOSE EXAMS ====================
         
-        # Hemograma específico
+        # Baciloscopia (BAAR)
+        if 'baciloscopia' in text_lower or 'baar' in text_lower:
+            if any(term in text_lower for term in ['positiv', '+++', '++', '+', 'baar+']):
+                # Detectar intensidade
+                if '+++' in text_lower:
+                    return 'positivo +++'
+                elif '++' in text_lower:
+                    return 'positivo ++'
+                elif '+' in text_lower:
+                    return 'positivo +'
+                return 'positivo'
+            if any(term in text_lower for term in ['negativ', 'baar-', 'não visualizado']):
+                return 'negativo'
+        
+        # IGRA / Quantiferon
+        if 'igra' in text_lower or 'quantiferon' in text_lower:
+            if any(term in text_lower for term in ['positiv', 'reagente', 'detectado']):
+                return 'positivo'
+            if any(term in text_lower for term in ['negativ', 'não reagente', 'não detectado']):
+                return 'negativo'
+        
+        # PPD / Prova Tuberculínica
+        if 'ppd' in text_lower or 'tuberculínica' in text_lower or 'tuberculinica' in text_lower or 'mantoux' in text_lower:
+            # Detectar valores em mm
+            mm_match = re.search(r'(\d+)\s*mm', text_lower)
+            if mm_match:
+                mm = int(mm_match.group(1))
+                if mm >= 10:
+                    return f'positivo ({mm}mm)'
+                elif mm >= 5:
+                    return f'reator fraco ({mm}mm)'
+                else:
+                    return f'não reator ({mm}mm)'
+            
+            # Termos qualitativos
+            if any(term in text_lower for term in ['positiv', 'reator', 'induração ≥']):
+                return 'positivo'
+            if any(term in text_lower for term in ['negativ', 'não reator', 'induração <']):
+                return 'negativo'
+        
+        # ==================== PNEUMONIA EXAMS ====================
+        
+        # Hemograma
         if 'hemograma' in text_lower or 'leucocit' in text_lower or 'leucogram' in text_lower:
             if any(term in text_lower for term in ['leucocitose', 'leucócitos elevados', 'leucócitos alto', '18000', '18.000', '15000', '15.000', '20000', '20.000']):
                 return 'leucocitose'
@@ -167,9 +209,46 @@ class EntityExtractor:
             if 'desvio' in text_lower:
                 return 'leucocitose com desvio à esquerda'
         
-        # Espirometria específico
+        # PCR (Proteína C Reativa)
+        if 'pcr' in text_lower or 'proteína c reativa' in text_lower:
+            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>10', '>20', '>50']):
+                return 'PCR elevada'
+            if any(term in text_lower for term in ['normal', 'negativ', '<5', '<10']):
+                return 'PCR normal'
+        
+        # Procalcitonina
+        if 'procalcitonina' in text_lower or 'pct' in text_lower:
+            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>0.5', '>1', '>2']):
+                return 'procalcitonina elevada'
+            if any(term in text_lower for term in ['normal', 'negativ', '<0.5']):
+                return 'procalcitonina normal'
+        
+        # Cultura de escarro (Pneumonia)
+        if 'cultura' in text_lower and 'escarro' in text_lower:
+            # Detectar bactérias específicas
+            bacteria_found = []
+            if any(b in text_lower for b in ['streptococcus', 'pneumococo', 's. pneumoniae']):
+                bacteria_found.append('S. pneumoniae')
+            if any(b in text_lower for b in ['haemophilus', 'h. influenzae']):
+                bacteria_found.append('H. influenzae')
+            if any(b in text_lower for b in ['staphylococcus', 's. aureus']):
+                bacteria_found.append('S. aureus')
+            if any(b in text_lower for b in ['klebsiella']):
+                bacteria_found.append('Klebsiella')
+            
+            if bacteria_found:
+                return f'positiva ({", ".join(bacteria_found)})'
+            
+            if any(term in text_lower for term in ['positiv', 'crescimento', 'isolado']):
+                return 'positiva'
+            if any(term in text_lower for term in ['negativ', 'sem crescimento']):
+                return 'negativa'
+        
+        # ==================== ASMA EXAMS ====================
+        
+        # Espirometria
         if 'espirometria' in text_lower:
-            has_vef1_reduzido = any(term in text_lower for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído'])
+            has_vef1_reduzido = any(term in text_lower for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído', 'obstrução'])
             has_reversibilidade = any(term in text_lower for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
             
             if has_vef1_reduzido and has_reversibilidade:
@@ -178,22 +257,54 @@ class EntityExtractor:
                 return 'reversibilidade positiva'
             elif has_vef1_reduzido:
                 return 'VEF1 reduzido'
+            elif 'normal' in text_lower:
+                return 'normal'
         
-        # PCR/Procalcitonina
-        if 'pcr' in text_lower or 'proteína c reativa' in text_lower:
-            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad']):
-                return 'PCR elevada'
+        # Broncoprovocação
+        if 'broncoprovoca' in text_lower or 'teste de bronco' in text_lower:
+            if any(term in text_lower for term in ['positiv', 'hiperresponsividade', 'queda do vef1', 'broncoconstrição']):
+                return 'positivo (hiperresponsividade)'
+            if any(term in text_lower for term in ['negativ', 'sem hiperresponsividade', 'normal']):
+                return 'negativo'
         
-        if 'procalcitonina' in text_lower:
-            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad']):
-                return 'procalcitonina elevada'
+        # FeNO (Fração Exalada de Óxido Nítrico)
+        if 'feno' in text_lower or 'óxido nítrico' in text_lower or 'oxido nitrico' in text_lower:
+            # Detectar valores
+            ppb_match = re.search(r'(\d+)\s*ppb', text_lower)
+            if ppb_match:
+                ppb = int(ppb_match.group(1))
+                if ppb > 50:
+                    return f'muito elevado ({ppb} ppb)'
+                elif ppb > 35:
+                    return f'elevado ({ppb} ppb)'
+                else:
+                    return f'normal ({ppb} ppb)'
+            
+            if any(term in text_lower for term in ['elevad', 'alt', '>35', '>50']):
+                return 'elevado'
+            if any(term in text_lower for term in ['normal', '<25', '<35']):
+                return 'normal'
         
-        # Cultura com resultado
-        if 'cultura' in text_lower:
-            if any(term in text_lower for term in ['positiv', 'crescimento', 'isolado']):
-                return 'positiva'
-            if any(term in text_lower for term in ['negativ', 'sem crescimento']):
-                return 'negativa'
+        # Resposta Terapêutica
+        if 'resposta' in text_lower and any(t in text_lower for t in ['terapêutica', 'terapeutica', 'tratamento', 'medicação', 'medicacao']):
+            if any(term in text_lower for term in ['melhor', 'boa', 'positiva', 'controlou', 'aliviou']):
+                # Detectar qual medicação
+                if any(m in text_lower for m in ['broncodilatador', 'bd', 'salbutamol', 'fenoterol']):
+                    return 'melhora com broncodilatador'
+                if any(m in text_lower for m in ['corticoide', 'budesonida', 'fluticasona']):
+                    return 'melhora com corticoide'
+                return 'resposta positiva'
+            if any(term in text_lower for term in ['sem melhora', 'não melhorou', 'refratário', 'refrataria']):
+                return 'sem resposta'
+        
+        # IgE Total (Asma)
+        if 'ige' in text_lower and 'total' in text_lower:
+            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>100', '>200']):
+                return 'IgE elevado'
+            if any(term in text_lower for term in ['normal', '<100']):
+                return 'IgE normal'
+        
+        # ==================== GENERIC PATTERNS ====================
         
         # Verificar padrões positivos genéricos
         for pattern in self.positive_patterns:
