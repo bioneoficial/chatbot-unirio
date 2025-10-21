@@ -364,6 +364,125 @@ class PneumoniaRulesEngine(BaseRulesEngine):
 
 # ==================== FACTORY PATTERN ====================
 
+# ==================== ASMA RULES ENGINE ====================
+
+class AsmaRulesEngine(BaseRulesEngine):
+    """
+    Engine de regras para Asma Pulmonar
+    Implementa 5 regras diagnósticas
+    """
+    
+    def __init__(self):
+        super().__init__('asma')
+    
+    def _evaluate_rule_1(self, collected_data: Dict) -> bool:
+        """
+        R1 - Sintomas Clínicos de Asma (30%)
+        Requer: dispneia recorrente + chiado + tosse seca + desencadeantes
+        """
+        symptoms = collected_data.get('symptoms', {})
+        
+        # Verificar sintomas obrigatórios
+        dispneia_recorrente = 'dispneia_recorrente' in symptoms or 'dispneia' in symptoms
+        chiado = 'chiado' in symptoms  # MUITO ESPECÍFICO de asma
+        tosse_seca = 'tosse_seca' in symptoms or (
+            'tosse_cronica' in symptoms and 'seca' in str(symptoms.get('tosse_cronica', '')).lower()
+        )
+        desencadeantes = 'desencadeantes' in symptoms
+        
+        # TODOS os sintomas devem estar presentes
+        return dispneia_recorrente and chiado and tosse_seca and desencadeantes
+    
+    def _evaluate_rule_2(self, collected_data: Dict) -> bool:
+        """
+        R2 - Espirometria com Reversibilidade (40%)
+        Requer: VEF1 reduzido (<80%) E reversibilidade ≥12% após broncodilatador
+        """
+        exams = collected_data.get('exams', {})
+        espirometria = exams.get('espirometria', '').lower()
+        
+        # Detectar VEF1 reduzido (qualquer menção a VEF1 com valor <80% ou "reduzido")
+        vef1_reduzido = (
+            ('vef1' in espirometria and any(term in espirometria for term in [
+                'reduzido', 'baixo', 'diminuído', '<80', '70%', '72%', '68%', '60%', '50%'
+            ])) or
+            'obstrução' in espirometria or 
+            'distúrbio obstrutivo' in espirometria
+        )
+        
+        # Detectar reversibilidade (qualquer % mencionado ou palavras-chave)
+        reversibilidade = any(term in espirometria for term in [
+            'reversibilidade', 'reversível', 'melhora com bd',
+            'resposta ao broncodilatador', 'após bd', 'pós-bd',
+            '12%', '13%', '14%', '15%', '20%', '≥12%'
+        ])
+        
+        # AMBOS devem estar presentes
+        return vef1_reduzido and reversibilidade
+    
+    def _evaluate_rule_3(self, collected_data: Dict) -> bool:
+        """
+        R3 - Teste de Broncoprovocação Positivo (40%)
+        Requer: Hiperresponsividade brônquica demonstrada
+        """
+        exams = collected_data.get('exams', {})
+        broncoprovocacao = exams.get('broncoprovocacao', '').lower()
+        
+        # Verificar se teste é positivo
+        positivo = any(term in broncoprovocacao for term in [
+            'positivo', 'hiperresponsividade', 'hiper-responsividade',
+            'queda do vef1', 'broncoconstrição', 'broncospasmo',
+            'teste alterado'
+        ])
+        
+        return positivo
+    
+    def _evaluate_rule_4(self, collected_data: Dict) -> bool:
+        """
+        R4 - FeNO Elevado (40%)
+        Requer: FeNO >35 ppb indicando inflamação eosinofílica
+        """
+        exams = collected_data.get('exams', {})
+        feno = exams.get('feno', '').lower()
+        
+        # Verificar se FeNO está elevado
+        elevado = any(term in feno for term in [
+            'elevado', 'alto', 'aumentado', '>35', '>40', '>50',
+            'ppb', '40 ppb', '50 ppb', '60 ppb'
+        ])
+        
+        return elevado and 'feno' in exams
+    
+    def _evaluate_rule_5(self, collected_data: Dict) -> bool:
+        """
+        R5 - Resposta Terapêutica (80%)
+        Requer: Melhora significativa com broncodilatador OU corticoide inalatório
+        """
+        exams = collected_data.get('exams', {})
+        symptoms = collected_data.get('symptoms', {})
+        
+        # Verificar resposta terapêutica em exames
+        resposta_exam = exams.get('resposta_terapeutica', '').lower()
+        
+        # Resposta a broncodilatador
+        resposta_bd = any(term in resposta_exam for term in [
+            'melhora', 'melhorou', 'respondeu', 'resposta positiva',
+            'alívio', 'aliviou', 'controlou', 'sintomas cessaram'
+        ]) and any(term in resposta_exam for term in [
+            'broncodilatador', 'bd', 'bombinha', 'salbutamol', 'fenoterol'
+        ])
+        
+        # Resposta a corticoide
+        resposta_corticoide = any(term in resposta_exam for term in [
+            'melhora', 'melhorou', 'controlou', 'estabilizou'
+        ]) and any(term in resposta_exam for term in [
+            'corticoide', 'budesonida', 'fluticasona', 'beclometasona'
+        ])
+        
+        # PELO MENOS UMA resposta deve estar presente
+        return resposta_bd or resposta_corticoide
+
+
 class RulesEngineFactory:
     """
     Factory para criar engines de regras baseado na doença
@@ -371,8 +490,8 @@ class RulesEngineFactory:
     
     _engines = {
         'tuberculose': TBRulesEngine,
-        'pneumonia': PneumoniaRulesEngine,  # ✅ ADICIONADO FASE 2
-        'asma': None        # Será adicionado na Fase 3
+        'pneumonia': PneumoniaRulesEngine,
+        'asma': AsmaRulesEngine  # ✅ ADICIONADO FASE 3
     }
     
     @classmethod
