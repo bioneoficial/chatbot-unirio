@@ -357,11 +357,11 @@ class MedicalAssistant:
         if probability > 0:
             self.session_manager.update_probability(session_id, probability)
         
-        # Gerar recomendações
-        recommendations = self.recommendation_engine.get_recommendations(
+        # Gerar recomendações (legacy TB support)
+        recommendations = self.recommendation_engines['tuberculose'].get_recommendations(
             active_rules, collected_data, probability
         )
-        recs_text = self.recommendation_engine.format_recommendations(recommendations)
+        recs_text = self.recommendation_engines['tuberculose'].format_recommendations(recommendations)
         
         # Logar decisão final
         self.session_manager.log_decision(
@@ -396,10 +396,10 @@ class MedicalAssistant:
         collected_data = self.session_manager.get_collected_data(session['id'])
         active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
         
-        recommendations = self.recommendation_engine.get_recommendations(
+        recommendations = self.recommendation_engines['tuberculose'].get_recommendations(
             active_rules, collected_data, probability
         )
-        recs_text = self.recommendation_engine.format_recommendations(recommendations)
+        recs_text = self.recommendation_engines['tuberculose'].format_recommendations(recommendations)
         
         return f"{explanation}\n\n{recs_text}\n\nDigite SALVAR para finalizar."
     
