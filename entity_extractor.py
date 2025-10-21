@@ -1,18 +1,22 @@
 """
 Entity Extractor - Extrai sintomas e exames das mensagens do médico
-Usa regex e pattern matching para identificar entidades médicas
+Refatorado para suportar múltiplas doenças (TB, Pneumonia, Asma)
 """
 
 import re
 import logging
-from typing import List, Dict, Optional, Tuple
-from ontology import TB_SYMPTOMS, TB_EXAMS, get_symptom_by_text, get_exam_by_text
+from typing import List, Dict, Optional, Tuple, Set
+from ontology import (
+    MULTI_DISEASE_SYSTEM, 
+    TB_SYMPTOMS, TB_EXAMS,  # Backward compatibility
+    get_symptom_by_text, get_exam_by_text
+)
 
 logger = logging.getLogger(__name__)
 
 
 class EntityExtractor:
-    """Extrai entidades médicas de texto em português"""
+    """Extrai entidades médicas de texto em português para múltiplas doenças"""
     
     def __init__(self):
         # Padrões para identificar duração de tosse
@@ -46,7 +50,25 @@ class EntityExtractor:
             'condensacao': [r'condensação', r'condensacao', r'infiltrad', r'opacidade'],
             'derrame': [r'derrame.*pleural', r'efusão.*pleural'],
             'cavitacao': [r'cavitação', r'cavitacao', r'caverna'],
+            'consolidacao': [r'consolidação', r'consolidacao'],  # Pneumonia
+            'broncograma': [r'broncograma.*aéreo', r'broncograma'],  # Pneumonia
             'normal': [r'normal', r'sem.?alterações', r'sem.?alteracao']
+        }
+        
+        # Agregador de todos os sintomas/exames de todas as doenças
+        self.all_symptoms = {}
+        self.all_exams = {}
+        
+        for disease_id, disease_data in MULTI_DISEASE_SYSTEM.items():
+            self.all_symptoms.update(disease_data['symptoms'])
+            self.all_exams.update(disease_data['exams'])
+        
+        # Padrões específicos de tipos de tosse para diagnóstico diferencial
+        self.cough_types = {
+            'seca': [r'tosse seca', r'tosse sem catarro', r'tosse improdutiva', r'tosse irritativa'],
+            'produtiva': [r'tosse produtiva', r'tosse com catarro', r'tosse com expectoração', 
+                         r'catarro', r'escarro', r'expectoração', r'catarro amarelo', r'catarro verde'],
+            'cronica': [r'tosse.*(\d+)\s*(semana|mes)', r'tosse crônica', r'tosse persistente', r'tosse há']
         }
     
     def extract_symptoms(self, text: str) -> Dict[str, str]:
@@ -280,3 +302,217 @@ class EntityExtractor:
             if re.search(greeting, text_lower):
                 return True
         return False
+    
+    # ==================== MULTI-DISEASE METHODS ====================
+    
+    def extract_for_all_diseases(self, text: str) -> Dict:
+        """
+        Extrai entidades relevantes para TODAS as doenças simultaneamente
+        
+        Returns:
+            Dict com dados agregados:
+            {
+                'symptoms': {...},  # Todos os sintomas encontrados
+                'exams': {...},     # Todos os exames encontrados
+                'cough_type': 'seca'|'produtiva'|'cronica'|'ambiguous'|None,
+                'requires_clarification': ['tosse_type'] ou [],
+                'confidence': {
+                    'tuberculose': 0.7,
+                    'pneumonia': 0.5,
+                    'asma': 0.3
+                }
+            }
+        """
+        text_lower = text.lower()
+        result = {
+            'symptoms': {},
+            'exams': {},
+            'cough_type': None,
+            'requires_clarification': [],
+            'confidence': {}
+        }
+        
+        # Extrair todos os sintomas de todas as doenças
+        for symptom_id, symptom in self.all_symptoms.items():
+            if symptom.matches(text):
+                # Caso especial: tosse
+                if 'tosse' in symptom_id:
+                    cough_type = self._detect_cough_type(text_lower)
+                    result['cough_type'] = cough_type
+                    
+                    if cough_type == 'ambiguous':
+                        result['requires_clarification'].append('tosse_type')
+                    
+                    # Adicionar ao sintoma apropriado
+                    if cough_type == 'seca':
+                        result['symptoms']['tosse_seca'] = 'presente'
+                    elif cough_type == 'produtiva':
+                        result['symptoms']['tosse_produtiva'] = 'presente'
+                    elif cough_type == 'cronica':
+                        duration_weeks = self._extract_duration(text_lower)
+                        if duration_weeks:
+                            result['symptoms']['tosse_cronica'] = f"{duration_weeks} semanas"
+                        else:
+                            result['symptoms']['tosse_cronica'] = 'presente'
+                    elif symptom_id in ['tosse_cronica', 'tosse_seca', 'tosse_produtiva']:
+                        # Tosse genérica - adicionar mas marcar ambiguidade
+                        result['symptoms'][symptom_id] = 'presente'
+                else:
+                    # Outros sintomas
+                    if symptom_id == 'febre' or symptom_id == 'febre_alta':
+                        # Verificar intensidade da febre
+                        if any(term in text_lower for term in ['alta', '38', '39', '40', 'febrão']):
+                            result['symptoms']['febre_alta'] = 'presente'
+                        result['symptoms']['febre'] = 'presente'
+                    else:
+                        result['symptoms'][symptom_id] = 'presente'
+                
+                logger.info(f"[Multi-Disease] Extracted symptom: {symptom_id}")
+        
+        # Extrair todos os exames de todas as doenças
+        for exam_id, exam in self.all_exams.items():
+            if exam.matches(text):
+                if exam.type.value == 'imagem':
+                    exam_result = self._extract_image_result(text_lower)
+                else:
+                    exam_result = self._extract_lab_result(text_lower)
+                
+                result['exams'][exam_id] = exam_result
+                logger.info(f"[Multi-Disease] Extracted exam: {exam_id} = {exam_result}")
+        
+        # Calcular confiança por doença baseado em sintomas encontrados
+        result['confidence'] = self._calculate_disease_confidence(result['symptoms'])
+        
+        return result
+    
+    def _detect_cough_type(self, text: str) -> str:
+        """
+        Detecta tipo de tosse (híbrido: automático + pode precisar clarificação)
+        
+        Returns:
+            'seca' | 'produtiva' | 'cronica' | 'ambiguous' | None
+        """
+        detected_types = []
+        
+        for cough_type, patterns in self.cough_types.items():
+            for pattern in patterns:
+                if re.search(pattern, text):
+                    detected_types.append(cough_type)
+                    break
+        
+        if not detected_types:
+            # Tosse mencionada mas tipo não claro
+            if 'tosse' in text or 'toss' in text:
+                return 'ambiguous'
+            return None
+        
+        if len(detected_types) == 1:
+            logger.info(f"[Cough Detection] Type: {detected_types[0]}")
+            return detected_types[0]
+        
+        # Múltiplos tipos detectados - priorizar especificidade
+        if 'produtiva' in detected_types:
+            return 'produtiva'
+        elif 'seca' in detected_types:
+            return 'seca'
+        elif 'cronica' in detected_types:
+            return 'cronica'
+        
+        return 'ambiguous'
+    
+    def _calculate_disease_confidence(self, symptoms: Dict[str, str]) -> Dict[str, float]:
+        """
+        Calcula confiança inicial de cada doença baseado em sintomas distintivos
+        
+        Returns:
+            Dict com score de confiança (0.0-1.0) para cada doença
+        """
+        confidence = {
+            'tuberculose': 0.0,
+            'pneumonia': 0.0,
+            'asma': 0.0
+        }
+        
+        # Sintomas específicos de TB
+        if 'sudorese_noturna' in symptoms:
+            confidence['tuberculose'] += 0.4  # Muito específico
+        if 'perda_peso' in symptoms:
+            confidence['tuberculose'] += 0.2
+        if 'tosse_cronica' in symptoms:
+            confidence['tuberculose'] += 0.2
+        if 'febre' in symptoms:
+            confidence['tuberculose'] += 0.1
+        
+        # Sintomas específicos de Pneumonia
+        if 'febre_alta' in symptoms:
+            confidence['pneumonia'] += 0.3
+        if 'tosse_produtiva' in symptoms:
+            confidence['pneumonia'] += 0.3
+        if 'dor_toracica' in symptoms:
+            confidence['pneumonia'] += 0.2
+        if 'dispneia' in symptoms:
+            confidence['pneumonia'] += 0.1
+        if 'mal_estar' in symptoms:
+            confidence['pneumonia'] += 0.1
+        
+        # Sintomas específicos de Asma
+        if 'chiado' in symptoms:
+            confidence['asma'] += 0.5  # MUITO específico
+        if 'tosse_seca' in symptoms:
+            confidence['asma'] += 0.2
+        if 'dispneia_recorrente' in symptoms:
+            confidence['asma'] += 0.2
+        if 'desencadeantes' in symptoms:
+            confidence['asma'] += 0.1
+        
+        # Normalizar para não ultrapassar 1.0
+        for disease in confidence:
+            confidence[disease] = min(confidence[disease], 1.0)
+        
+        return confidence
+    
+    def generate_clarification_question(self, clarification_type: str) -> str:
+        """
+        Gera pergunta de clarificação para sintomas ambíguos
+        
+        Args:
+            clarification_type: 'tosse_type', 'febre_intensity', etc.
+        
+        Returns:
+            String com a pergunta formatada
+        """
+        if clarification_type == 'tosse_type':
+            return (
+                "🤔 CLARIFICAÇÃO NECESSÁRIA\n\n"
+                "Como é a tosse do paciente?\n\n"
+                "1️⃣ Seca (sem catarro)\n"
+                "2️⃣ Produtiva (com catarro amarelo/verde)\n"
+                "3️⃣ Crônica (há mais de 3 semanas)\n\n"
+                "Responda com o número."
+            )
+        
+        return "Por favor, forneça mais detalhes sobre os sintomas."
+    
+    def process_clarification_response(self, response: str, clarification_type: str) -> Optional[str]:
+        """
+        Processa resposta do médico a pergunta de clarificação
+        
+        Args:
+            response: Resposta do médico (ex: "1", "2", "3" ou texto)
+            clarification_type: Tipo de clarificação
+        
+        Returns:
+            Valor processado ou None se inválido
+        """
+        response_lower = response.strip().lower()
+        
+        if clarification_type == 'tosse_type':
+            # Processar resposta numérica
+            if '1' in response_lower or 'seca' in response_lower:
+                return 'seca'
+            elif '2' in response_lower or 'produtiva' in response_lower or 'catarro' in response_lower:
+                return 'produtiva'
+            elif '3' in response_lower or 'crônica' in response_lower or 'cronica' in response_lower:
+                return 'cronica'
+        
+        return None
