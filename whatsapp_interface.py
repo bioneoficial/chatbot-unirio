@@ -83,16 +83,23 @@ class WhatsAppFormatter:
         )
     
     def format_lab_exam_question(self) -> str:
-        """Pergunta sobre exames laboratoriais"""
+        """
+        Pergunta sobre exames laboratoriais
+        MULTI-DISEASE: Aceita QUALQUER exame das 3 doenças
+        """
         return (
             "🧪 EXAMES LABORATORIAIS\n\n"
-            "O paciente realizou:\n\n"
-            "1️⃣ Baciloscopia de escarro?\n"
-            "2️⃣ Cultura para BK?\n"
-            "3️⃣ IGRA/Quantiferon?\n"
-            "4️⃣ PPD/Prova Tuberculínica?\n\n"
-            "Informe os resultados (positivo/negativo)\n"
-            "ou responda: Não realizou"
+            "Informe os resultados de QUALQUER exame realizado:\n\n"
+            "🦠 TB: Baciloscopia, Cultura BK, IGRA, PPD\n"
+            "🫁 Pneumonia: Hemograma, PCR, Procalcitonina, Cultura\n"
+            "🌬️ Asma: Espirometria, Broncoprovocação, FeNO, IgE\n\n"
+            "💡 Exemplos:\n"
+            "• 'Baciloscopia positiva +++'\n"
+            "• 'Hemograma: leucócitos 18.000'\n"
+            "• 'Espirometria VEF1 reduzido com reversibilidade 15%'\n"
+            "• 'PPD 15mm'\n"
+            "• 'FeNO 45 ppb'\n\n"
+            "Ou responda: Não realizou"
         )
     
     def format_probability_update(self, active_rules: List[str], 

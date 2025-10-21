@@ -318,12 +318,15 @@ class MedicalAssistant:
         return self._transition_to_lab_exams(session['id'])
     
     def _handle_collecting_lab_exams(self, session: Dict, entities: Dict, message: str) -> str:
-        """Estado COLETANDO_EXAMES_LAB - Coletando exames laboratoriais"""
-        # Salvar exames encontrados
+        """
+        Estado COLETANDO_EXAMES_LAB - Coletando exames laboratoriais
+        MULTI-DISEASE: Aceita QUALQUER exame das 3 doenças
+        """
+        # CRITICAL FIX: Salvar TODOS os exames encontrados (não apenas TB)
         if entities['exams']:
             for exam_id, result in entities['exams'].items():
-                if exam_id in ['igra', 'ppd', 'baciloscopia', 'cultura_escarro']:
-                    self.session_manager.add_exam(session['id'], exam_id, result)
+                self.session_manager.add_exam(session['id'], exam_id, result)
+                logger.info(f"💾 Exam saved: {exam_id} = {result}")
         
         # Verificar se informou "não realizou"
         message_lower = message.lower()
