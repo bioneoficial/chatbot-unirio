@@ -320,7 +320,10 @@ class EntityExtractor:
                     'tuberculose': 0.7,
                     'pneumonia': 0.5,
                     'asma': 0.3
-                }
+                },
+                'command': None,
+                'confirmation': None,
+                'patient_id': None
             }
         """
         text_lower = text.lower()
@@ -329,7 +332,10 @@ class EntityExtractor:
             'exams': {},
             'cough_type': None,
             'requires_clarification': [],
-            'confidence': {}
+            'confidence': {},
+            'command': self.extract_command(text),
+            'confirmation': self.extract_confirmation(text),
+            'patient_id': self.extract_patient_id(text)
         }
         
         # Extrair todos os sintomas de todas as doenças
