@@ -170,18 +170,33 @@ def webhook():
             logger.error("❌ Medical Assistant returned empty response!")
             response_text = "Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente."
         
+        # WhatsApp/Twilio has 1600 character limit
+        MAX_LENGTH = 1600
+        if len(response_text) > MAX_LENGTH:
+            logger.warning(f"⚠️ Response too long ({len(response_text)} chars), truncating to {MAX_LENGTH}")
+            response_text = response_text[:MAX_LENGTH-50] + "\n\n...(mensagem truncada)"
+        
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
         
         # Create TwiML response
-        resp = MessagingResponse()
-        resp.message(response_text)
-        
-        twiml_str = str(resp)
-        logger.info(f"🔍 TwiML response: {twiml_str}")
-        logger.info(f"✅ Response sent to {sender}")
-        
-        return twiml_str, 200, {'Content-Type': 'text/xml'}
+        try:
+            resp = MessagingResponse()
+            resp.message(response_text)
+            twiml_str = str(resp)
+            
+            logger.info(f"🔍 TwiML length: {len(twiml_str)} chars")
+            logger.info(f"🔍 TwiML response (first 300): {twiml_str[:300]}")
+            logger.info(f"✅ Response sent to {sender}")
+            
+            return twiml_str, 200, {'Content-Type': 'text/xml'}
+            
+        except Exception as twiml_error:
+            logger.error(f"❌ Error creating TwiML: {str(twiml_error)}", exc_info=True)
+            # Fallback to simple response
+            simple_resp = MessagingResponse()
+            simple_resp.message("Erro ao processar resposta. Tente novamente.")
+            return str(simple_resp), 200, {'Content-Type': 'text/xml'}
         
     except Exception as e:
         logger.error(f"❌ Error processing webhook: {str(e)}", exc_info=True)

@@ -99,8 +99,9 @@ class MedicalAssistant:
             return self.formatter.format_help_menu()
         
         elif command == 'regras':
-            rules_info = self.rules_engine.get_all_rules_info()
-            return self.formatter.format_rules_info(rules_info)
+            # Multi-disease rules info
+            rules_info = self._get_multi_disease_rules_info()
+            return rules_info
         
         elif command == 'resumo':
             session = self.session_manager.get_or_create_session(phone_number)
@@ -646,3 +647,75 @@ class MedicalAssistant:
             self.session_manager.add_symptom(session_id, symptom_id, value)
         
         return entities
+    
+    def _get_multi_disease_rules_info(self) -> str:
+        """
+        Retorna informações sobre regras de todas as doenças
+        
+        Returns:
+            Texto formatado com regras diagnósticas
+        """
+        lines = ["📚 REGRAS DIAGNÓSTICAS - SISTEMA MULTI-DOENÇAS\n"]
+        
+        # TB Rules
+        lines.append("🦠 TUBERCULOSE PULMONAR")
+        lines.append("R1 (30%): 4 sintomas clínicos")
+        lines.append("  • Tosse crônica (>3 sem)")
+        lines.append("  • Febre vespertina")
+        lines.append("  • Perda de peso")
+        lines.append("  • Sudorese noturna")
+        lines.append("")
+        lines.append("R2 (40%): Raio-X suspeito")
+        lines.append("  • Infiltrado ou cavitação")
+        lines.append("")
+        lines.append("R3 (40%): IGRA/PPD positivo")
+        lines.append("R4 (40%): Epidemiologia + história")
+        lines.append("R5 (80%): Baciloscopia/Cultura +")
+        lines.append("")
+        lines.append("Combinações: R1+R2=70%, R1+R5=95%")
+        lines.append("")
+        
+        # Pneumonia Rules
+        lines.append("🫁 PNEUMONIA PULMONAR")
+        lines.append("R1 (30%): Quadro clínico agudo")
+        lines.append("  • Febre alta")
+        lines.append("  • Tosse produtiva")
+        lines.append("  • Dor torácica")
+        lines.append("  • Dispneia")
+        lines.append("  • Mal-estar")
+        lines.append("")
+        lines.append("R2 (40%): Raio-X alterado")
+        lines.append("  • Consolidação/infiltrado")
+        lines.append("")
+        lines.append("R3 (40%): Hemograma alterado")
+        lines.append("  • Leucocitose + desvio")
+        lines.append("")
+        lines.append("R4 (40%): Marcadores elevados")
+        lines.append("  • PCR/Procalcitonina")
+        lines.append("")
+        lines.append("R5 (80%): Cultura positiva")
+        lines.append("")
+        
+        # Asma Rules
+        lines.append("🌬️ ASMA PULMONAR")
+        lines.append("R1 (30%): Sintomas recorrentes")
+        lines.append("  • Chiado no peito")
+        lines.append("  • Tosse seca")
+        lines.append("  • Dispneia recorrente")
+        lines.append("  • Desencadeantes")
+        lines.append("")
+        lines.append("R2 (40%): Espirometria")
+        lines.append("  • VEF1 baixo + reversibilidade ≥12%")
+        lines.append("")
+        lines.append("R3 (40%): Broncoprovocação +")
+        lines.append("R4 (40%): FeNO elevado (>35 ppb)")
+        lines.append("R5 (80%): Resposta terapêutica")
+        lines.append("  • Melhora com broncodilatador/corticoide")
+        
+        result = "\n".join(lines)
+        
+        # Truncar se muito longo
+        if len(result) > 1500:
+            return result[:1450] + "\n\n...(use /debug para ver completo)"
+        
+        return result
