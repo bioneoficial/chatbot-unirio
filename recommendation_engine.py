@@ -285,3 +285,302 @@ class RecommendationEngine:
                 lines.append("")
         
         return "\n".join(lines)
+
+
+# ==================== PNEUMONIA RECOMMENDATION ENGINE ====================
+
+class PneumoniaRecommendationEngine:
+    """
+    Sistema de recomendações para Pneumonia Pulmonar
+    Sugere antibióticos, exames e critérios de internação
+    """
+    
+    def get_recommendations(self, active_rules: List[str], 
+                           collected_data: Dict, 
+                           probability: float) -> List[Recommendation]:
+        """
+        Gera recomendações baseadas em probabilidade de Pneumonia
+        
+        Args:
+            active_rules: Lista de regras ativas (['R1', 'R2', etc])
+            collected_data: Dict com symptoms e exams
+            probability: 0.0-1.0
+        
+        Returns:
+            Lista de Recommendation ordenadas por prioridade
+        """
+        recommendations = []
+        
+        # Análise de completude dos dados
+        has_symptoms = 'R1' in active_rules
+        has_image = 'R2' in active_rules
+        has_hemograma = 'R3' in active_rules
+        has_inflammatory = 'R4' in active_rules
+        has_confirmatory = 'R5' in active_rules
+        
+        # Exames faltantes
+        missing_exams = self._identify_missing_exams(active_rules, collected_data)
+        
+        # Recomendações baseadas em probabilidade
+        if probability >= 0.95:
+            # PNEUMONIA CONFIRMADA
+            recommendations.extend(self._recommendations_confirmed())
+            
+        elif probability >= 0.70:
+            # ALTA SUSPEITA
+            recommendations.extend(self._recommendations_high_suspicion(missing_exams))
+            
+        elif probability >= 0.30:
+            # SUSPEITA MODERADA
+            recommendations.extend(self._recommendations_moderate_suspicion(missing_exams))
+            
+        else:
+            # BAIXA SUSPEITA
+            recommendations.extend(self._recommendations_low_suspicion())
+        
+        # Critérios de gravidade
+        severity_recs = self._check_severity_criteria(collected_data)
+        recommendations.extend(severity_recs)
+        
+        return recommendations
+    
+    def _identify_missing_exams(self, active_rules: List[str], 
+                                 collected_data: Dict) -> List[str]:
+        """Identifica quais exames ainda não foram realizados"""
+        missing = []
+        exams = collected_data.get('exams', {})
+        
+        if 'R2' not in active_rules and 'raio_x_torax' not in exams:
+            missing.append('raio_x_torax')
+        
+        if 'R3' not in active_rules and 'hemograma' not in exams:
+            missing.append('hemograma')
+        
+        if 'R4' not in active_rules:
+            if 'pcr' not in exams:
+                missing.append('pcr')
+            if 'procalcitonina' not in exams:
+                missing.append('procalcitonina')
+        
+        if 'R5' not in active_rules and 'cultura_escarro' not in exams:
+            missing.append('cultura_escarro')
+        
+        return missing
+    
+    def _recommendations_confirmed(self) -> List[Recommendation]:
+        """Recomendações para pneumonia confirmada (95%)"""
+        return [
+            Recommendation(
+                priority="URGENTE",
+                category="CONDUTA",
+                description="Iniciar antibioticoterapia imediatamente",
+                reason="Pneumonia bacteriana confirmada (95%)",
+                urgency="Imediato"
+            ),
+            Recommendation(
+                priority="URGENTE",
+                category="CONDUTA",
+                description="Esquema empírico: Amoxicilina 1g 8/8h VO (ambulatorial) ou Ceftriaxone 1-2g IV (internado)",
+                reason="Cobertura para S. pneumoniae e outros patógenos comuns",
+                urgency="Início imediato"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Avaliar critérios de internação (CURB-65, PSI)",
+                reason="Determinar se tratamento ambulatorial ou hospitalar",
+                urgency="Nas primeiras 4 horas"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="EXAME",
+                description="Gasometria arterial se SpO2 <92%",
+                reason="Avaliar insuficiência respiratória",
+                urgency="Se sinais de gravidade"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="EXAME",
+                description="Hemocultura (2 amostras) antes do antibiótico",
+                reason="Identificar agente etiológico e resistências",
+                urgency="Se possível coletar antes da primeira dose"
+            )
+        ]
+    
+    def _recommendations_high_suspicion(self, missing_exams: List[str]) -> List[Recommendation]:
+        """Recomendações para alta suspeita (70%)"""
+        recs = [
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Considerar início de antibioticoterapia empírica",
+                reason="Alta suspeita clínica de pneumonia (70%)",
+                urgency="Idealmente nas primeiras 4-8 horas"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Amoxicilina-clavulanato 875/125mg 12/12h VO ou Ceftriaxone 1g IV",
+                reason="Cobertura empírica para pneumonia comunitária",
+                urgency="Após coleta de exames"
+            )
+        ]
+        
+        # Exames faltantes
+        if 'cultura_escarro' in missing_exams:
+            recs.append(Recommendation(
+                priority="ALTA",
+                category="EXAME",
+                description="Cultura de escarro",
+                reason="Confirmar diagnóstico e identificar agente",
+                urgency="Antes do antibiótico se possível"
+            ))
+        
+        if 'hemograma' in missing_exams:
+            recs.append(Recommendation(
+                priority="ALTA",
+                category="EXAME",
+                description="Hemograma completo",
+                reason="Avaliar leucocitose e desvio à esquerda",
+                urgency="Urgente"
+            ))
+        
+        if 'pcr' in missing_exams or 'procalcitonina' in missing_exams:
+            recs.append(Recommendation(
+                priority="COMPLEMENTAR",
+                category="EXAME",
+                description="PCR e/ou Procalcitonina",
+                reason="Marcadores inflamatórios reforçam diagnóstico",
+                urgency="Quando disponível"
+            ))
+        
+        return recs
+    
+    def _recommendations_moderate_suspicion(self, missing_exams: List[str]) -> List[Recommendation]:
+        """Recomendações para suspeita moderada (30%)"""
+        recs = []
+        
+        # Priorizar exames complementares
+        if 'raio_x_torax' in missing_exams:
+            recs.append(Recommendation(
+                priority="URGENTE",
+                category="EXAME",
+                description="Raio-X de tórax PA e perfil",
+                reason="Essencial para confirmar pneumonia",
+                urgency="Prioritário"
+            ))
+        
+        if 'hemograma' in missing_exams:
+            recs.append(Recommendation(
+                priority="ALTA",
+                category="EXAME",
+                description="Hemograma completo",
+                reason="Avaliar resposta inflamatória",
+                urgency="Nas próximas 24h"
+            ))
+        
+        recs.append(Recommendation(
+            priority="ALTA",
+            category="CONDUTA",
+            description="Reavaliar em 24-48h",
+            reason="Observar evolução clínica antes de iniciar antibiótico",
+            urgency="Retorno programado"
+        ))
+        
+        return recs
+    
+    def _recommendations_low_suspicion(self) -> List[Recommendation]:
+        """Recomendações para baixa suspeita (<30%)"""
+        return [
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Investigar outras causas de sintomas respiratórios",
+                reason="Baixa probabilidade de pneumonia bacteriana",
+                urgency="Avaliação clínica"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="EXAME",
+                description="Raio-X de tórax se sintomas persistirem",
+                reason="Descartar outras patologias pulmonares",
+                urgency="Se sintomas >7 dias"
+            )
+        ]
+    
+    def _check_severity_criteria(self, collected_data: Dict) -> List[Recommendation]:
+        """Verifica critérios de gravidade e gera alertas"""
+        recs = []
+        symptoms = collected_data.get('symptoms', {})
+        
+        # Sinais de gravidade
+        if 'dispneia' in symptoms:
+            recs.append(Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="⚠️ Dispneia presente: Avaliar oximetria/gasometria",
+                reason="Sinal de possível insuficiência respiratória",
+                urgency="Imediato"
+            ))
+        
+        # Sugestão de score CURB-65
+        recs.append(Recommendation(
+            priority="COMPLEMENTAR",
+            category="CONDUTA",
+            description="Calcular CURB-65 para estratificação de risco",
+            reason="Auxilia decisão de local de tratamento (ambulatorial vs internação)",
+            urgency="Durante avaliação"
+        ))
+        
+        return recs
+    
+    def format_recommendations(self, recommendations: List[Recommendation]) -> str:
+        """Formata recomendações para WhatsApp"""
+        if not recommendations:
+            return "Nenhuma recomendação adicional no momento."
+        
+        # Agrupar por prioridade
+        urgent = [r for r in recommendations if r.priority == "URGENTE"]
+        high = [r for r in recommendations if r.priority == "ALTA"]
+        conduct = [r for r in recommendations if r.priority == "CONDUTA"]
+        comp = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
+        
+        lines = ["⚕️ RECOMENDAÇÕES\n"]
+        
+        if urgent:
+            lines.append("🔴 URGENTE")
+            for rec in urgent:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if conduct:
+            lines.append("🟣 CONDUTA")
+            for rec in conduct:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if high:
+            lines.append("🟠 ALTA PRIORIDADE")
+            for rec in high:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if comp:
+            lines.append("🟡 COMPLEMENTAR")
+            for rec in comp:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        return "\n".join(lines)
