@@ -584,3 +584,304 @@ class PneumoniaRecommendationEngine:
                 lines.append("")
         
         return "\n".join(lines)
+
+
+# ==================== ASMA RECOMMENDATION ENGINE ====================
+
+class AsmaRecommendationEngine:
+    """
+    Sistema de recomendações para Asma Pulmonar
+    Segue diretrizes GINA (Global Initiative for Asthma)
+    """
+    
+    def get_recommendations(self, active_rules: List[str], 
+                           collected_data: Dict, 
+                           probability: float) -> List[Recommendation]:
+        """
+        Gera recomendações baseadas em probabilidade de Asma
+        
+        Args:
+            active_rules: Lista de regras ativas (['R1', 'R2', etc])
+            collected_data: Dict com symptoms e exams
+            probability: 0.0-1.0
+        
+        Returns:
+            Lista de Recommendation ordenadas por prioridade
+        """
+        recommendations = []
+        
+        # Análise de completude
+        has_symptoms = 'R1' in active_rules
+        has_spirometry = 'R2' in active_rules
+        has_bronchoprovocation = 'R3' in active_rules
+        has_feno = 'R4' in active_rules
+        has_therapeutic_response = 'R5' in active_rules
+        
+        # Exames faltantes
+        missing_exams = self._identify_missing_exams(active_rules, collected_data)
+        
+        # Recomendações baseadas em probabilidade
+        if probability >= 0.95:
+            # ASMA CONFIRMADA
+            recommendations.extend(self._recommendations_confirmed())
+            
+        elif probability >= 0.70:
+            # ALTA SUSPEITA
+            recommendations.extend(self._recommendations_high_suspicion(missing_exams))
+            
+        elif probability >= 0.30:
+            # SUSPEITA MODERADA
+            recommendations.extend(self._recommendations_moderate_suspicion(missing_exams))
+            
+        else:
+            # BAIXA SUSPEITA
+            recommendations.extend(self._recommendations_low_suspicion())
+        
+        # Educação sobre desencadeantes
+        if has_symptoms:
+            recommendations.extend(self._trigger_education())
+        
+        return recommendations
+    
+    def _identify_missing_exams(self, active_rules: List[str], 
+                                 collected_data: Dict) -> List[str]:
+        """Identifica exames ainda não realizados"""
+        missing = []
+        exams = collected_data.get('exams', {})
+        
+        if 'R2' not in active_rules and 'espirometria' not in exams:
+            missing.append('espirometria')
+        
+        if 'R3' not in active_rules and 'broncoprovocacao' not in exams:
+            missing.append('broncoprovocacao')
+        
+        if 'R4' not in active_rules and 'feno' not in exams:
+            missing.append('feno')
+        
+        if 'R5' not in active_rules and 'resposta_terapeutica' not in exams:
+            missing.append('resposta_terapeutica')
+        
+        return missing
+    
+    def _recommendations_confirmed(self) -> List[Recommendation]:
+        """Recomendações para asma confirmada (95%)"""
+        return [
+            Recommendation(
+                priority="URGENTE",
+                category="CONDUTA",
+                description="Iniciar tratamento controlador imediatamente",
+                reason="Asma confirmada (95%) requer controle inflamatório",
+                urgency="Imediato"
+            ),
+            Recommendation(
+                priority="URGENTE",
+                category="CONDUTA",
+                description="Corticoide inalatório em dose baixa: Budesonida 200mcg 12/12h ou Fluticasona 125mcg 12/12h",
+                reason="Tratamento de manutenção para controle da inflamação brônquica",
+                urgency="Iniciar hoje"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Broncodilatador de resgate: Salbutamol spray (2 puffs PRN)",
+                reason="Para alívio de sintomas agudos",
+                urgency="Prescrever junto com controlador"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Classificar gravidade da asma (GINA Steps 1-5)",
+                reason="Determinar intensidade do tratamento necessário",
+                urgency="Durante consulta"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Educação: técnica inalatória, identificação de desencadeantes, plano de ação",
+                reason="Fundamental para adesão e controle adequado",
+                urgency="Primeira consulta"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Agendar retorno em 1-3 meses para avaliar controle",
+                reason="Monitorar resposta terapêutica e ajustar tratamento",
+                urgency="Agendar antes de sair"
+            )
+        ]
+    
+    def _recommendations_high_suspicion(self, missing_exams: List[str]) -> List[Recommendation]:
+        """Recomendações para alta suspeita (70%)"""
+        recs = [
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Considerar trial terapêutico com corticoide inalatório + broncodilatador",
+                reason="Alta suspeita clínica de asma (70%)",
+                urgency="Iniciar enquanto aguarda exames"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Budesonida 200mcg 12/12h + Salbutamol PRN por 4 semanas",
+                reason="Trial diagnóstico-terapêutico",
+                urgency="Trial de 1 mês"
+            )
+        ]
+        
+        # Exames confirmatórios faltantes
+        if 'espirometria' in missing_exams:
+            recs.append(Recommendation(
+                priority="URGENTE",
+                category="EXAME",
+                description="Espirometria com prova broncodilatadora",
+                reason="Essencial para confirmar asma e documentar reversibilidade",
+                urgency="Agendar com prioridade"
+            ))
+        
+        if 'feno' in missing_exams:
+            recs.append(Recommendation(
+                priority="COMPLEMENTAR",
+                category="EXAME",
+                description="FeNO (óxido nítrico exalado)",
+                reason="Avalia inflamação eosinofílica das vias aéreas",
+                urgency="Se disponível"
+            ))
+        
+        return recs
+    
+    def _recommendations_moderate_suspicion(self, missing_exams: List[str]) -> List[Recommendation]:
+        """Recomendações para suspeita moderada (30%)"""
+        recs = []
+        
+        # Priorizar espirometria
+        if 'espirometria' in missing_exams:
+            recs.append(Recommendation(
+                priority="URGENTE",
+                category="EXAME",
+                description="Espirometria com prova broncodilatadora",
+                reason="Exame fundamental para diagnóstico de asma",
+                urgency="Prioritário"
+            ))
+        
+        recs.extend([
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Orientar uso de broncodilatador de resgate PRN",
+                reason="Alívio sintomático enquanto investiga",
+                urgency="Prescrever se sintomas limitantes"
+            ),
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="Identificar e orientar evitar desencadeantes",
+                reason="Medidas não-farmacológicas importantes",
+                urgency="Orientação na consulta"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Reavaliar em 2-4 semanas com resultado da espirometria",
+                reason="Definir diagnóstico e conduta",
+                urgency="Retorno programado"
+            )
+        ])
+        
+        return recs
+    
+    def _recommendations_low_suspicion(self) -> List[Recommendation]:
+        """Recomendações para baixa suspeita (<30%)"""
+        return [
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Investigar outras causas de sintomas respiratórios",
+                reason="Baixa probabilidade de asma",
+                urgency="Avaliação clínica"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="EXAME",
+                description="Espirometria se sintomas persistirem ou piorarem",
+                reason="Não descartar completamente asma",
+                urgency="Se sintomas recorrentes"
+            )
+        ]
+    
+    def _trigger_education(self) -> List[Recommendation]:
+        """Educação sobre desencadeantes identificados"""
+        return [
+            Recommendation(
+                priority="ALTA",
+                category="CONDUTA",
+                description="📚 EDUCAÇÃO: Controle ambiental",
+                reason="Evitar desencadeantes é fundamental no controle da asma",
+                urgency="Orientar na consulta"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Orientações: evitar poeira/ácaros (capas anti-alérgicas), fumaça, perfumes fortes, exercícios em ar frio",
+                reason="Redução de exposição diminui frequência de crises",
+                urgency="Fornecer material educativo"
+            ),
+            Recommendation(
+                priority="COMPLEMENTAR",
+                category="CONDUTA",
+                description="Plano de Ação Escrito: quando usar resgate, quando procurar emergência",
+                reason="Empoderamento do paciente para manejo adequado",
+                urgency="Entregar na consulta"
+            )
+        ]
+    
+    def format_recommendations(self, recommendations: List[Recommendation]) -> str:
+        """Formata recomendações para WhatsApp"""
+        if not recommendations:
+            return "Nenhuma recomendação adicional no momento."
+        
+        # Agrupar por prioridade
+        urgent = [r for r in recommendations if r.priority == "URGENTE"]
+        high = [r for r in recommendations if r.priority == "ALTA"]
+        conduct = [r for r in recommendations if r.priority == "CONDUTA"]
+        comp = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
+        
+        lines = ["⚕️ RECOMENDAÇÕES - ASMA\n"]
+        
+        if urgent:
+            lines.append("🔴 URGENTE")
+            for rec in urgent:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if conduct:
+            lines.append("🟣 CONDUTA")
+            for rec in conduct:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if high:
+            lines.append("🟠 ALTA PRIORIDADE")
+            for rec in high:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        if comp:
+            lines.append("🟡 COMPLEMENTAR")
+            for rec in comp:
+                lines.append(f"• {rec.description}")
+                lines.append(f"  → {rec.reason}")
+                if rec.urgency:
+                    lines.append(f"  ⏰ {rec.urgency}")
+                lines.append("")
+        
+        return "\n".join(lines)
