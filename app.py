@@ -94,9 +94,51 @@ def test():
             'webhook': '/webhook (POST) - Recebe mensagens do Twilio',
             'status': '/status (POST) - Recebe atualizações de status do Twilio',
             'test': '/test (GET) - Testa se a API está respondendo',
-            'history': '/history/<phone_number> (GET) - Histórico de conversas'
+            'debug': '/debug (POST) - Testa processamento de mensagem',
+            'history': '/history/<phone_number> (GET) - Histórico de conversas',
+            'status-log': '/status-log (GET) - Log de status das mensagens'
         }
     })
+
+@app.route('/debug', methods=['POST', 'GET'])
+def debug():
+    """Debug endpoint to test message processing without Twilio"""
+    try:
+        if request.method == 'GET':
+            # Test with default message
+            test_message = request.args.get('message', 'oi')
+            test_phone = request.args.get('phone', '+5521999999999')
+        else:
+            # POST request
+            test_message = request.json.get('message', 'oi') if request.is_json else request.form.get('message', 'oi')
+            test_phone = request.json.get('phone', '+5521999999999') if request.is_json else request.form.get('phone', '+5521999999999')
+        
+        logger.info(f"🧪 DEBUG: Testing with message='{test_message}' phone='{test_phone}'")
+        
+        # Process message
+        response_text = medical_assistant.process_message(test_phone, test_message)
+        
+        return jsonify({
+            'status': 'success',
+            'input': {
+                'message': test_message,
+                'phone': test_phone
+            },
+            'output': {
+                'response': response_text,
+                'length': len(response_text) if response_text else 0,
+                'is_empty': not bool(response_text)
+            },
+            'timestamp': datetime.utcnow().isoformat()
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Debug error: {str(e)}", exc_info=True)
+        return jsonify({
+            'status': 'error',
+            'error': str(e),
+            'traceback': str(e.__traceback__)
+        }), 500
 
 @app.route('/webhook', methods=['POST'])
 @twilio_webhook
@@ -120,6 +162,14 @@ def webhook():
         # Process the message with Medical Assistant
         response_text = medical_assistant.process_message(sender, incoming_msg)
         
+        # CRITICAL DEBUG: Log response details
+        logger.info(f"🔍 Response text length: {len(response_text) if response_text else 0}")
+        logger.info(f"🔍 Response text preview: {response_text[:200] if response_text else 'EMPTY/NONE'}")
+        
+        if not response_text:
+            logger.error("❌ Medical Assistant returned empty response!")
+            response_text = "Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente."
+        
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
         
@@ -127,8 +177,11 @@ def webhook():
         resp = MessagingResponse()
         resp.message(response_text)
         
+        twiml_str = str(resp)
+        logger.info(f"🔍 TwiML response: {twiml_str}")
         logger.info(f"✅ Response sent to {sender}")
-        return str(resp), 200, {'Content-Type': 'text/xml'}
+        
+        return twiml_str, 200, {'Content-Type': 'text/xml'}
         
     except Exception as e:
         logger.error(f"❌ Error processing webhook: {str(e)}", exc_info=True)
