@@ -79,10 +79,26 @@ class Database:
                     session_id INTEGER NOT NULL,
                     patient_id TEXT,
                     diagnosis TEXT,
+                    disease_id TEXT,
+                    primary_disease TEXT,
                     probability REAL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     completed BOOLEAN DEFAULT 0,
                     FOREIGN KEY (session_id) REFERENCES sessions(id)
+                )
+            ''')
+            
+            # Table for disease probabilities (multi-disease support)
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS disease_probabilities (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id INTEGER NOT NULL,
+                    disease_id TEXT NOT NULL,
+                    probability REAL NOT NULL,
+                    active_rules TEXT,
+                    explanation TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (case_id) REFERENCES clinical_cases(id)
                 )
             ''')
             
@@ -548,3 +564,171 @@ class Database:
         except Exception as e:
             logger.error(f"Error logging decision: {str(e)}")
             raise
+    
+    # ==================== MULTI-DISEASE SUPPORT ====================
+    
+    def save_disease_probabilities(self, case_id: int, disease_results: Dict):
+        """
+        Save probabilities for all evaluated diseases
+        
+        Args:
+            case_id: Clinical case ID
+            disease_results: Dict from MultiDiseaseEvaluator with:
+                {
+                    'diseases': {
+                        'tuberculose': {
+                            'probability': 0.30,
+                            'active_rules': ['R1'],
+                            'explanation': '...'
+                        },
+                        ...
+                    }
+                }
+        """
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            for disease_id, data in disease_results['diseases'].items():
+                rules_json = json.dumps(data['active_rules'])
+                
+                cursor.execute('''
+                    INSERT INTO disease_probabilities 
+                    (case_id, disease_id, probability, active_rules, explanation)
+                    VALUES (?, ?, ?, ?, ?)
+                ''', (
+                    case_id,
+                    disease_id,
+                    data['probability'],
+                    rules_json,
+                    data['explanation']
+                ))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Disease probabilities saved for case {case_id}: {len(disease_results['diseases'])} diseases")
+        except Exception as e:
+            logger.error(f"Error saving disease probabilities: {str(e)}")
+            raise
+    
+    def get_disease_probabilities(self, case_id: int) -> List[Dict]:
+        """
+        Get all disease probabilities for a case
+        
+        Returns:
+            List of dicts with disease_id, probability, active_rules
+        """
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                SELECT disease_id, probability, active_rules, explanation, created_at
+                FROM disease_probabilities
+                WHERE case_id = ?
+                ORDER BY probability DESC
+            ''', (case_id,))
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [
+                {
+                    'disease_id': row[0],
+                    'probability': row[1],
+                    'active_rules': json.loads(row[2]) if row[2] else [],
+                    'explanation': row[3],
+                    'timestamp': row[4]
+                }
+                for row in rows
+            ]
+        except Exception as e:
+            logger.error(f"Error getting disease probabilities: {str(e)}")
+            return []
+    
+    def update_primary_disease(self, case_id: int, primary_disease: str):
+        """
+        Update the primary disease for a case
+        
+        Args:
+            case_id: Clinical case ID
+            primary_disease: Disease ID with highest probability
+        """
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('''
+                UPDATE clinical_cases 
+                SET primary_disease = ?
+                WHERE id = ?
+            ''', (primary_disease, case_id))
+            
+            conn.commit()
+            conn.close()
+            logger.info(f"Primary disease updated for case {case_id}: {primary_disease}")
+        except Exception as e:
+            logger.error(f"Error updating primary disease: {str(e)}")
+            raise
+    
+    def get_case_with_all_probabilities(self, case_id: int) -> Optional[Dict]:
+        """
+        Get complete case information including all disease probabilities
+        
+        Returns:
+            Dict with case data + disease_probabilities list
+        """
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            # Get case data
+            cursor.execute('''
+                SELECT id, session_id, patient_id, diagnosis, disease_id, 
+                       primary_disease, probability, created_at, completed
+                FROM clinical_cases
+                WHERE id = ?
+            ''', (case_id,))
+            
+            row = cursor.fetchone()
+            if not row:
+                conn.close()
+                return None
+            
+            case_data = {
+                'id': row[0],
+                'session_id': row[1],
+                'patient_id': row[2],
+                'diagnosis': row[3],
+                'disease_id': row[4],
+                'primary_disease': row[5],
+                'probability': row[6],
+                'created_at': row[7],
+                'completed': row[8]
+            }
+            
+            # Get disease probabilities
+            cursor.execute('''
+                SELECT disease_id, probability, active_rules
+                FROM disease_probabilities
+                WHERE case_id = ?
+                ORDER BY probability DESC
+            ''', (case_id,))
+            
+            prob_rows = cursor.fetchall()
+            conn.close()
+            
+            case_data['disease_probabilities'] = [
+                {
+                    'disease_id': row[0],
+                    'probability': row[1],
+                    'active_rules': json.loads(row[2]) if row[2] else []
+                }
+                for row in prob_rows
+            ]
+            
+            return case_data
+            
+        except Exception as e:
+            logger.error(f"Error getting case with probabilities: {str(e)}")
+            return None
