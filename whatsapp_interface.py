@@ -89,7 +89,7 @@ class WhatsAppFormatter:
         """
         return (
             "🧪 EXAMES LABORATORIAIS\n\n"
-            "Informe os resultados de QUALQUER exame realizado:\n\n"
+            "Informe os resultados(positivo/negativo/outro valor) de QUALQUER exame realizado:\n\n"
             "🦠 TB: Baciloscopia, Cultura BK, IGRA, PPD\n"
             "🫁 Pneumonia: Hemograma, PCR, Procalcitonina, Cultura\n"
             "🌬️ Asma: Espirometria, Broncoprovocação, FeNO, IgE\n\n"

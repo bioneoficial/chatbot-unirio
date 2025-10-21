@@ -568,19 +568,48 @@ TB_COMBINATIONS = {
 }
 
 # Combinações Pneumonia
+# CRITICAL FIX: Incluir TODAS as combinações possíveis, não apenas com R1
 PNEUMONIA_COMBINATIONS = {
+    # Combinações de 2 regras
     frozenset(['R1', 'R2']): 0.70,
     frozenset(['R1', 'R3']): 0.70,
     frozenset(['R1', 'R4']): 0.70,
-    frozenset(['R1', 'R5']): 0.95
+    frozenset(['R2', 'R3']): 0.80,  # ✅ Raio-X + Hemograma = 80%
+    frozenset(['R2', 'R4']): 0.80,  # Raio-X + PCR/Procalcitonina = 80%
+    frozenset(['R3', 'R4']): 0.70,  # Hemograma + PCR = 70%
+    
+    # Combinações de 3+ regras
+    frozenset(['R1', 'R2', 'R3']): 0.90,  # Sintomas + Raio-X + Hemograma = 90%
+    frozenset(['R1', 'R2', 'R4']): 0.90,  # Sintomas + Raio-X + PCR = 90%
+    frozenset(['R2', 'R3', 'R4']): 0.90,  # Raio-X + Hemograma + PCR = 90%
+    frozenset(['R1', 'R2', 'R3', 'R4']): 0.95,  # Quase todas = 95%
+    
+    # Cultura positiva é confirmatório
+    frozenset(['R1', 'R5']): 0.95,
+    frozenset(['R2', 'R5']): 0.95,
+    frozenset(['R5']): 0.80  # Cultura sozinha já é forte
 }
 
 # Combinações Asma
+# CRITICAL FIX: Incluir TODAS as combinações possíveis
 ASMA_COMBINATIONS = {
-    frozenset(['R1', 'R2']): 0.70,
-    frozenset(['R1', 'R3']): 0.70,
-    frozenset(['R1', 'R4']): 0.70,
-    frozenset(['R1', 'R5']): 0.95
+    # Combinações de 2 regras
+    frozenset(['R1', 'R2']): 0.70,  # Sintomas + Espirometria
+    frozenset(['R1', 'R3']): 0.70,  # Sintomas + Broncoprovocação
+    frozenset(['R1', 'R4']): 0.70,  # Sintomas + FeNO
+    frozenset(['R2', 'R3']): 0.75,  # Espirometria + Broncoprovocação
+    frozenset(['R2', 'R4']): 0.70,  # Espirometria + FeNO
+    
+    # Combinações de 3+ regras
+    frozenset(['R1', 'R2', 'R3']): 0.85,  # Sintomas + Espirometria + Broncoprovocação
+    frozenset(['R1', 'R2', 'R4']): 0.80,  # Sintomas + Espirometria + FeNO
+    frozenset(['R2', 'R3', 'R4']): 0.85,  # Todos os exames
+    frozenset(['R1', 'R2', 'R3', 'R4']): 0.90,  # Quase completo
+    
+    # Resposta terapêutica é confirmatório
+    frozenset(['R1', 'R5']): 0.95,
+    frozenset(['R2', 'R5']): 0.95,
+    frozenset(['R5']): 0.70  # Resposta terapêutica sozinha
 }
 
 
