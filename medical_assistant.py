@@ -4,40 +4,53 @@ Coordena todos os módulos e gerencia o fluxo de conversação
 """
 
 import logging
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, List
 from database import Database
 from session_manager import SessionManager
 from entity_extractor import EntityExtractor
-from rules_engine import RulesEngine
-from recommendation_engine import RecommendationEngine
+from rules_engine import RulesEngine, MultiDiseaseEvaluator
+from recommendation_engine import RecommendationEngine, PneumoniaRecommendationEngine, AsmaRecommendationEngine
 from whatsapp_interface import WhatsAppFormatter
-from ontology import SessionState
+from ontology import SessionState, MULTI_DISEASE_SYSTEM
 
 logger = logging.getLogger(__name__)
 
 
 class MedicalAssistant:
-    """Assistente médico para diagnóstico de Tuberculose Pulmonar"""
+    """Assistente médico para diagnóstico Multi-Doenças (TB, Pneumonia, Asma)"""
     
     def __init__(self, database: Database):
         self.db = database
         self.session_manager = SessionManager(database)
         self.entity_extractor = EntityExtractor()
+        
+        # Multi-disease evaluation
+        self.multi_evaluator = MultiDiseaseEvaluator()
+        
+        # Legacy support for TB
         self.rules_engine = RulesEngine()
-        self.recommendation_engine = RecommendationEngine()
+        
+        # Recommendation engines for each disease
+        self.recommendation_engines = {
+            'tuberculose': RecommendationEngine(),
+            'pneumonia': PneumoniaRecommendationEngine(),
+            'asma': AsmaRecommendationEngine()
+        }
+        
         self.formatter = WhatsAppFormatter()
         
-        logger.info("Medical Assistant initialized")
+        logger.info("Medical Assistant initialized (Multi-Disease System)")
     
     def process_message(self, phone_number: str, message: str) -> str:
         """
         Processa mensagem do médico e retorna resposta
         
         Esta é a função principal que orquestra todo o fluxo
+        Multi-disease evaluation support
         """
         try:
-            # 1. Extrair entidades da mensagem
-            entities = self.entity_extractor.extract_all(message)
+            # 1. Extrair entidades da mensagem (multi-disease)
+            entities = self.entity_extractor.extract_for_all_diseases(message)
             
             # 2. Verificar se é comando especial
             if entities['command']:
@@ -407,3 +420,229 @@ class MedicalAssistant:
         self.session_manager.complete_session(session['id'])
         
         return self.formatter.format_save_confirmation(case_id, probability)
+    
+    # ==================== MULTI-DISEASE SUPPORT ====================
+    
+    def _evaluate_multi_disease(self, session_id: int) -> Dict:
+        """
+        Avalia todas as doenças simultaneamente
+        
+        Returns:
+            Dict com resultados de MultiDiseaseEvaluator
+        """
+        collected_data = self.session_manager.get_collected_data(session_id)
+        results = self.multi_evaluator.evaluate_all_diseases(collected_data)
+        
+        # Log results
+        logger.info(f"Multi-disease evaluation: most_likely={results['most_likely']}")
+        for disease_id, data in results['diseases'].items():
+            logger.info(f"  {disease_id}: {data['probability']*100:.0f}% (rules: {data['active_rules']})")
+        
+        return results
+    
+    def _present_multi_disease_results(self, session_id: int, results: Dict) -> str:
+        """
+        Apresenta resultados multi-doenças formatados para WhatsApp
+        
+        Args:
+            session_id: ID da sessão
+            results: Resultados do MultiDiseaseEvaluator
+        
+        Returns:
+            Texto formatado para WhatsApp
+        """
+        lines = ["📊 AVALIAÇÃO MULTI-DOENÇAS\n"]
+        
+        # Ordenar doenças por probabilidade
+        sorted_diseases = results['sorted_diseases']
+        
+        # Apresentar cada doença com emoji e categoria
+        for disease_id, prob in sorted_diseases:
+            disease_data = results['diseases'][disease_id]
+            emoji = disease_data['emoji']
+            
+            # Determinar categoria por cor
+            if prob >= 0.70:
+                color = "🔴"
+                category = "ALTA SUSPEITA CLÍNICA"
+            elif prob >= 0.30:
+                color = "🟡"
+                category = "SUSPEITA MODERADA"
+            else:
+                color = "⚪"
+                category = "Baixa suspeita"
+            
+            lines.append(f"{color} {emoji} {disease_data['name']}: {prob*100:.0f}%")
+            lines.append(f"   {category}\n")
+        
+        # Focar na doença mais provável
+        most_likely = results['most_likely']
+        most_likely_data = results['diseases'][most_likely]
+        
+        lines.append(f"\n💡 FOCO DIAGNÓSTICO: {most_likely_data['name']}\n")
+        
+        # Análise diagnóstica da doença mais provável
+        lines.append("📊 REGRAS ATIVAS")
+        for rule_id in most_likely_data['active_rules']:
+            lines.append(f"✅ {rule_id}")
+        
+        # Recomendações da doença mais provável
+        recs = self.recommendation_engines[most_likely].get_recommendations(
+            active_rules=most_likely_data['active_rules'],
+            collected_data=self.session_manager.get_collected_data(session_id),
+            probability=most_likely_data['probability']
+        )
+        
+        recs_text = self.recommendation_engines[most_likely].format_recommendations(recs)
+        lines.append(f"\n{recs_text}")
+        
+        # Sugestão de exames diferenciais se necessário
+        if len(sorted_diseases) >= 2:
+            prob_diff = sorted_diseases[0][1] - sorted_diseases[1][1]
+            if prob_diff < 0.20:  # Diferença < 20%
+                differential_suggestion = self._suggest_differential_exams(sorted_diseases[:2])
+                if differential_suggestion:
+                    lines.append(f"\n⚖️ DIAGNÓSTICO DIFERENCIAL")
+                    lines.append(differential_suggestion)
+        
+        return "\n".join(lines)
+    
+    def _suggest_differential_exams(self, top_2_diseases: List[Tuple[str, float]]) -> str:
+        """
+        Sugere exames que ajudam a diferenciar entre as 2 doenças mais prováveis
+        
+        Args:
+            top_2_diseases: Lista [(disease_id, probability)] das 2 mais prováveis
+        
+        Returns:
+            Texto com sugestão de exame diferencial
+        """
+        disease1_id, prob1 = top_2_diseases[0]
+        disease2_id, prob2 = top_2_diseases[1]
+        
+        disease1_name = MULTI_DISEASE_SYSTEM[disease1_id]['name']
+        disease2_name = MULTI_DISEASE_SYSTEM[disease2_id]['name']
+        
+        suggestions = {
+            ('tuberculose', 'pneumonia'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Baciloscopia (BAAR) - específica para TB\n"
+                "• Cultura de escarro - identifica agente\n"
+                "• PCR/Procalcitonina - elevados favorecem Pneumonia aguda"
+            ),
+            ('pneumonia', 'tuberculose'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Baciloscopia (BAAR) - específica para TB\n"
+                "• Cultura de escarro - identifica agente\n"
+                "• PCR/Procalcitonina - elevados favorecem Pneumonia aguda"
+            ),
+            ('pneumonia', 'asma'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Espirometria com broncodilatador - reversibilidade sugere Asma\n"
+                "• Raio-X: infiltrado favorece Pneumonia, normal favorece Asma\n"
+                "• Leucograma: leucocitose favorece Pneumonia"
+            ),
+            ('asma', 'pneumonia'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Espirometria com broncodilatador - reversibilidade sugere Asma\n"
+                "• Raio-X: infiltrado favorece Pneumonia, normal favorece Asma\n"
+                "• Leucograma: leucocitose favorece Pneumonia"
+            ),
+            ('tuberculose', 'asma'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Baciloscopia (BAAR) - específica para TB\n"
+                "• Espirometria - reversibilidade sugere Asma\n"
+                "• Raio-X: cavitação favorece TB, normal favorece Asma"
+            ),
+            ('asma', 'tuberculose'): (
+                f"📌 {disease1_name} ({prob1*100:.0f}%) vs {disease2_name} ({prob2*100:.0f}%)\n"
+                "Solicitar:\n"
+                "• Baciloscopia (BAAR) - específica para TB\n"
+                "• Espirometria - reversibilidade sugere Asma\n"
+                "• Raio-X: cavitação favorece TB, normal favorece Asma"
+            )
+        }
+        
+        return suggestions.get((disease1_id, disease2_id), "")
+    
+    def _ask_clarification(self, ambiguity_type: str, session_id: int) -> str:
+        """
+        Pergunta clarificação quando sintoma é ambíguo
+        
+        Args:
+            ambiguity_type: Tipo de ambiguidade ('tosse_type', 'febre_intensity', etc)
+            session_id: ID da sessão
+        
+        Returns:
+            Pergunta formatada para WhatsApp
+        """
+        if ambiguity_type == 'tosse_type':
+            return (
+                "🤔 CLARIFICAÇÃO NECESSÁRIA\n\n"
+                "Como é a tosse do paciente?\n\n"
+                "1️⃣ Seca (sem catarro)\n"
+                "2️⃣ Produtiva (com catarro)\n"
+                "3️⃣ Crônica (há mais de 3 semanas)\n\n"
+                "Responda com o número."
+            )
+        elif ambiguity_type == 'febre_intensity':
+            return (
+                "🤔 CLARIFICAÇÃO NECESSÁRIA\n\n"
+                "Qual a intensidade da febre?\n\n"
+                "1️⃣ Baixa (até 37.8°C)\n"
+                "2️⃣ Moderada (38-39°C)\n"
+                "3️⃣ Alta (>39°C)\n\n"
+                "Responda com o número."
+            )
+        elif ambiguity_type == 'duration':
+            return (
+                "🤔 CLARIFICAÇÃO NECESSÁRIA\n\n"
+                "Há quanto tempo os sintomas estão presentes?\n\n"
+                "1️⃣ Menos de 1 semana (agudo)\n"
+                "2️⃣ 1-3 semanas (subagudo)\n"
+                "3️⃣ Mais de 3 semanas (crônico)\n\n"
+                "Responda com o número."
+            )
+        
+        return "Por favor, forneça mais informações sobre os sintomas."
+    
+    def _process_clarification_response(self, session_id: int, response: str, ambiguity_type: str) -> Dict:
+        """
+        Processa resposta de clarificação
+        
+        Args:
+            session_id: ID da sessão
+            response: Resposta do usuário ("1", "2", "3")
+            ambiguity_type: Tipo de ambiguidade
+        
+        Returns:
+            Entities atualizadas
+        """
+        entities = {'symptoms': {}, 'exams': {}}
+        
+        if ambiguity_type == 'tosse_type':
+            if '1' in response:
+                entities['symptoms']['tosse_seca'] = 'presente'
+            elif '2' in response:
+                entities['symptoms']['tosse_produtiva'] = 'presente'
+            elif '3' in response:
+                entities['symptoms']['tosse_cronica'] = 'presente'
+        
+        elif ambiguity_type == 'febre_intensity':
+            if '1' in response:
+                entities['symptoms']['febre'] = 'baixa'
+            elif '2' in response:
+                entities['symptoms']['febre'] = 'moderada'
+            elif '3' in response:
+                entities['symptoms']['febre_alta'] = 'alta'
+        
+        # Salvar entidades clarificadas
+        for symptom_id, value in entities['symptoms'].items():
+            self.session_manager.add_symptom(session_id, symptom_id, value)
+        
+        return entities
