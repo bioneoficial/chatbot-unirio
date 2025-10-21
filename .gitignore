@@ -47,8 +47,7 @@ ENV/
 *.sqlite
 *.sqlite3
 
-# Planning and analysis documents (local only)
-PLANO_IMPLEMENTACAO.md
-ANALISE_MULTI_DOENCAS.md
-MATRIZ_DIFERENCIAL.md
-SINONIMOS_MULTI_DOENCAS.md
+# Markdown documentation (local only - except README.md and TROUBLESHOOTING.md)
+*.md
+!README.md
+!TROUBLESHOOTING.md
