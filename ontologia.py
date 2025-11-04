@@ -655,7 +655,7 @@ MULTI_DISEASE_SYSTEM = {
 
 # ==================== ESTADOS DA SESSÃO ====================
 
-class SessionState(Enum):
+class EstadoSessao(Enum):
     """Estados possíveis de uma sessão de diagnóstico"""
     INICIO = "inicio"
     COLETANDO_SINTOMAS = "coletando_sintomas"
