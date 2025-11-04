@@ -558,7 +558,7 @@ class RulesEngineFactory:
 
 # ==================== MULTI-DISEASE EVALUATOR ====================
 
-class MultiDiseaseEvaluator:
+class AvaliadorMultiDoencas:
     """
     Avalia todas as doenças simultaneamente
     Retorna probabilidades para TB, Pneumonia e Asma

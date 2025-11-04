@@ -30,7 +30,7 @@ class Recommendation:
         }
 
 
-class RecommendationEngine:
+class MotorRecomendacoes:
     """Gera recomendações baseadas no estado do diagnóstico"""
     
     def get_recommendations(self, active_rules: List[str], 
@@ -289,7 +289,7 @@ class RecommendationEngine:
 
 # ==================== PNEUMONIA RECOMMENDATION ENGINE ====================
 
-class PneumoniaRecommendationEngine:
+class MotorRecomendacoesPneumonia:
     """
     Sistema de recomendações para Pneumonia Pulmonar
     Sugere antibióticos, exames e critérios de internação
@@ -588,7 +588,7 @@ class PneumoniaRecommendationEngine:
 
 # ==================== ASMA RECOMMENDATION ENGINE ====================
 
-class AsmaRecommendationEngine:
+class MotorRecomendacoesAsma:
     """
     Sistema de recomendações para Asma Pulmonar
     Segue diretrizes GINA (Global Initiative for Asthma)

@@ -15,7 +15,7 @@ from ontology import (
 logger = logging.getLogger(__name__)
 
 
-class EntityExtractor:
+class ExtratorEntidades:
     """Extrai entidades médicas de texto em português para múltiplas doenças"""
     
     def __init__(self):

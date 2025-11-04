@@ -10,7 +10,7 @@ from ontology import SessionState
 logger = logging.getLogger(__name__)
 
 
-class WhatsAppFormatter:
+class FormatadorWhatsApp:
     """Formata mensagens para interface do WhatsApp"""
     
     def format_greeting(self) -> str:

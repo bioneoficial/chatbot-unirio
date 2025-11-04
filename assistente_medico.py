@@ -6,12 +6,12 @@ Coordena todos os módulos e gerencia o fluxo de conversação
 import logging
 from typing import Dict, Optional, Tuple, List
 from banco_dados import BancoDados
-from session_manager import SessionManager
-from entity_extractor import EntityExtractor
-from rules_engine import RulesEngine, MultiDiseaseEvaluator
-from recommendation_engine import RecommendationEngine, PneumoniaRecommendationEngine, AsmaRecommendationEngine
-from whatsapp_interface import WhatsAppFormatter
-from ontology import SessionState, MULTI_DISEASE_SYSTEM
+from gerenciador_sessao import GerenciadorSessao
+from extrator_entidades import ExtratorEntidades
+from motor_regras import MotorRegras, AvaliadorMultiDoencas
+from motor_recomendacoes import MotorRecomendacoes, MotorRecomendacoesPneumonia, MotorRecomendacoesAsma
+from interface_whatsapp import FormatadorWhatsApp
+from ontologia import EstadoSessao, SISTEMA_MULTI_DOENCAS
 
 logger = logging.getLogger(__name__)
 
@@ -21,23 +21,21 @@ class AssistenteMedico:
     
     def __init__(self, banco: BancoDados):
         self.banco = banco
-        self.session_manager = SessionManager(self.banco)
-        self.entity_extractor = EntityExtractor()
+        self.gerenciador_sessao = GerenciadorSessao(self.banco)
+        self.extrator_entidades = ExtratorEntidades()
         
         # Multi-disease evaluation
-        self.multi_evaluator = MultiDiseaseEvaluator()
+        self.avaliador_multi_doencas = AvaliadorMultiDoencas()
         
         # Legacy support for TB
-        self.rules_engine = RulesEngine()
+        self.motor_regras = MotorRegras()
         
         # Recommendation engines for each disease
-        self.recommendation_engines = {
-            'tuberculose': RecommendationEngine(),
-            'pneumonia': PneumoniaRecommendationEngine(),
-            'asma': AsmaRecommendationEngine()
+        self.motores_recomendacao = {
+            'pneumonia': MotorRecomendacoesPneumonia(),
+            'asma': MotorRecomendacoesAsma()
         }
-        
-        self.formatter = WhatsAppFormatter()
+        self.formatador_whatsapp = FormatadorWhatsApp()
         
         logger.info("Medical Assistant initialized (Multi-Disease System)")
     

@@ -11,7 +11,7 @@ from ontology import SessionState
 logger = logging.getLogger(__name__)
 
 
-class SessionManager:
+class GerenciadorSessao:
     """Gerencia sessões de diagnóstico com médicos"""
     
     def __init__(self, banco: BancoDados):
