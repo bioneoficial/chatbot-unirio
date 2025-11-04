@@ -17,7 +17,7 @@ class WhatsAppFormatter:
         """Mensagem de boas-vindas"""
         return (
             "Olá, Dr(a)! 👨‍⚕️\n\n"
-            "Sou seu assistente para diagnóstico de Tuberculose Pulmonar.\n\n"
+            "Sou seu assistente para diagnóstico de Doença Pulmonar.\n\n"
             "Como posso ajudar?\n"
             "• Digite NOVO para avaliar um paciente\n"
             "• Digite AJUDA para ver comandos\n"
