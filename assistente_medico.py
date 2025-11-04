@@ -48,21 +48,21 @@ class AssistenteMedico:
         """
         try:
             # 1. Extrair entidades da mensagem (multi-disease)
-            entities = self.entity_extractor.extract_for_all_diseases(message)
+            entities = self.extrator_entidades.extrair_tudo(message)
             
             # 2. Verificar se é comando especial
             if entities['command']:
                 return self._handle_command(phone_number, entities['command'])
             
             # 3. Verificar se é saudação
-            if self.entity_extractor.is_greeting(message):
-                return self.formatador.formatar_greeting()
+            if self.extrator_entidades.is_saudacao(message):
+                return self.formatador_whatsapp.formatar_greeting()
             
             # 4. Obter ou criar sessão
-            session = self.session_manager.get_or_create_session(phone_number)
+            session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
             
             # 5. Processar baseado no estado atual
-            current_state = SessionState(session['state'])
+            current_state = EstadoSessao(session['state'])
             
             if current_state == EstadoSessao.INICIO:
                 return self._handle_inicio(session, entities, message)
@@ -80,21 +80,21 @@ class AssistenteMedico:
                 return self._handle_presenting_result(session, entities, message)
             
             else:
-                return self.formatador.formatar_error_message("invalid_state")
+                return self.formatador_whatsapp.formatar_error_message("invalid_state")
         
         except Exception as e:
             logger.error(f"Error processing message: {str(e)}", exc_info=True)
-            return self.formatador.formatar_error_message("generic")
+            return self.formatador_whatsapp.formatar_error_message("generic")
     
     def _handle_command(self, phone_number: str, command: str) -> str:
         """Processa comandos especiais"""
         if command == 'novo_caso':
             # Criar nova sessão (forçar)
             self.banco.create_session(phone_number)
-            return self.formatador.formatar_new_case_prompt()
+            return self.formatador_whatsapp.formatar_new_case_prompt()
         
         elif command == 'ajuda':
-            return self.formatador.formatar_help_menu()
+            return self.formatador_whatsapp.formatar_help_menu()
         
         elif command == 'regras':
             # Multi-disease rules info
@@ -102,18 +102,18 @@ class AssistenteMedico:
             return rules_info
         
         elif command == 'resumo':
-            session = self.session_manager.get_or_create_session(phone_number)
+            session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
             return self._generate_current_summary(session)
         
         elif command == 'salvar':
             return self._save_and_complete(phone_number)
         
         elif command == 'cancelar':
-            session = self.session_manager.get_or_create_session(phone_number)
-            self.session_manager.complete_session(session['id'])
-            return self.formatador.formatar_cancel_confirmation()
+            session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
+            self.gerenciador_sessao.complete_session(session['id'])
+            return self.formatador_whatsapp.formatar_cancel_confirmation()
         
-        return self.formatador.formatar_error_message("invalid_input")
+        return self.formatador_whatsapp.formatar_error_message("invalid_input")
     
     def _handle_inicio(self, session: Dict, entities: Dict, message: str) -> str:
         """Estado INICIO - Aguardando informações iniciais"""
@@ -123,27 +123,27 @@ class AssistenteMedico:
         if entities['symptoms']:
             # Salvar sintomas
             for symptom_id, value in entities['symptoms'].items():
-                self.session_manager.add_symptom(session['id'], symptom_id, value)
+                self.gerenciador_sessao.adicionar_sintoma(session['id'], symptom_id, value)
             
             # Salvar exames se fornecidos junto com sintomas
             if entities['exams']:
                 logger.info("Exams also provided with initial symptoms")
                 for exam_id, result in entities['exams'].items():
-                    self.session_manager.add_exam(session['id'], exam_id, result)
+                    self.gerenciador_sessao.adicionar_exame(session['id'], exam_id, result)
             
             # Confirmar sintomas coletados
-            confirmation = self.formatador.formatar_symptom_confirmation(entities['symptoms'])
+            confirmation = self.formatador_whatsapp.formatar_symptom_confirmation(entities['symptoms'])
             
             # Mudar para coleta de sintomas
-            self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_SINTOMAS)
+            self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_SINTOMAS)
             
             # Verificar se todos os sintomas foram coletados
             required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
             
             if not missing:
                 # Todos sintomas coletados - verificar se há exames também
-                collected_data = self.session_manager.get_collected_data(session['id'])
+                collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
                 has_image_exams = bool(collected_data.get('exams', {}).get('raio_x_torax') or 
                                       collected_data.get('exams', {}).get('tomografia_torax'))
                 has_lab_exams = bool(any(exam_id in collected_data.get('exams', {}) 
@@ -151,12 +151,12 @@ class AssistenteMedico:
                 
                 # Avaliar regras com todos os dados coletados
                 logger.info(f"All symptoms collected. Has image exams: {has_image_exams}, Has lab exams: {has_lab_exams}")
-                active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+                active_rules, probability, explanation = self.motor_regras.evaluate_all_rules(collected_data)
                 
                 # Atualizar probabilidade
                 if probability > 0:
-                    self.session_manager.update_probability(session['id'], probability)
-                    self.session_manager.log_decision(session['id'], active_rules, probability)
+                    self.gerenciador_sessao.update_probability(session['id'], probability)
+                    self.gerenciador_sessao.log_decision(session['id'], active_rules, probability)
                 
                 # Decidir próximo estado baseado nos dados fornecidos
                 if has_image_exams and has_lab_exams:
@@ -167,26 +167,26 @@ class AssistenteMedico:
                 elif has_image_exams:
                     # Tem exames de imagem mas não lab - pedir lab
                     logger.info("Has image exams, asking for lab exams")
-                    self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
+                    self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
                     response_lines = [
                         confirmation,
                         "",
                         explanation,
                         "",
-                        self.formatador.formatar_lab_exam_question()
+                        self.formatador_whatsapp.formatar_lab_exam_question()
                     ]
                     return "\n".join(response_lines)
                     
                 else:
                     # Não tem exames de imagem - perguntar
                     logger.info("No image exams, asking for them")
-                    self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
+                    self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
                     response_lines = [
                         confirmation,
                         "",
                         explanation,
                         "",
-                        self.formatador.formatar_image_exam_question()
+                        self.formatador_whatsapp.formatar_image_exam_question()
                     ]
                     return "\n".join(response_lines)
             else:
@@ -198,7 +198,7 @@ class AssistenteMedico:
             logger.info(f"Patient ID: {entities['patient_id']}")
         
         # Não entendeu - pedir informação
-        return self.formatador.formatar_new_case_prompt()
+        return self.formatador_whatsapp.formatar_new_case_prompt()
     
     def _handle_collecting_symptoms(self, session: Dict, entities: Dict, message: str) -> str:
         """Estado COLETANDO_SINTOMAS - Coletando sintomas clínicos"""
@@ -207,21 +207,21 @@ class AssistenteMedico:
         
         # Verificar sintomas faltantes ANTES de processar
         required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
         
         # Se recebeu confirmação e há sintoma faltante, está respondendo à última pergunta
         if confirmation is not None and missing:
             next_symptom = missing[0]
             if confirmation:  # Sim
-                self.session_manager.add_symptom(session['id'], next_symptom, 'presente')
+                self.gerenciador_sessao.adicionar_sintoma(session['id'], next_symptom, 'presente')
                 logger.info(f"Symptom {next_symptom} confirmed by user")
             else:  # Não
                 # CRITICAL FIX: Salvar como ausente para não perguntar novamente
-                self.session_manager.add_symptom(session['id'], next_symptom, 'ausente')
+                self.gerenciador_sessao.adicionar_sintoma(session['id'], next_symptom, 'ausente')
                 logger.info(f"Symptom {next_symptom} denied by user - saved as 'ausente'")
             
             # Recalcular sintomas faltantes após salvar
-            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
         
         # CRITICAL FIX: Processar durações específicas (ex: "2 semanas", "1 mês")
         # Se usuário informou duração mas não detectou confirmação
@@ -244,23 +244,23 @@ class AssistenteMedico:
                     
                     if weeks < 3:
                         # Tosse < 3 semanas = não é crônica
-                        self.session_manager.add_symptom(session['id'], 'tosse_cronica', f'{message} (< 3 semanas)')
+                        self.gerenciador_sessao.adicionar_sintoma(session['id'], 'tosse_cronica', f'{message} (< 3 semanas)')
                         logger.info(f"Short duration cough detected: {weeks} weeks - marked as not chronic")
-                        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+                        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
                     elif weeks >= 3:
                         # Tosse >= 3 semanas = é crônica
-                        self.session_manager.add_symptom(session['id'], 'tosse_cronica', f'{num} {unit}')
+                        self.gerenciador_sessao.adicionar_sintoma(session['id'], 'tosse_cronica', f'{num} {unit}')
                         logger.info(f"Chronic cough detected: {weeks} weeks")
-                        missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+                        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
         
         # Salvar novos sintomas extraídos do texto
         if entities['symptoms']:
             for symptom_id, value in entities['symptoms'].items():
-                if not self.session_manager.has_symptom(session['id'], symptom_id):
-                    self.session_manager.add_symptom(session['id'], symptom_id, value)
+                if not self.gerenciador_sessao.has_symptom(session['id'], symptom_id):
+                    self.gerenciador_sessao.adicionar_sintoma(session['id'], symptom_id, value)
                     
             # Recalcular sintomas faltantes
-            missing = self.session_manager.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
         
         if missing:
             # Perguntar próximo sintoma
@@ -276,8 +276,8 @@ class AssistenteMedico:
         
         # Atualizar probabilidade da doença mais provável
         if most_likely_prob > 0:
-            self.session_manager.update_probability(session['id'], most_likely_prob)
-            self.session_manager.log_decision(
+            self.gerenciador_sessao.update_probability(session['id'], most_likely_prob)
+            self.gerenciador_sessao.log_decision(
                 session['id'], 
                 results['diseases'][most_likely]['active_rules'], 
                 most_likely_prob
@@ -293,8 +293,8 @@ class AssistenteMedico:
         response_lines.append("")
         
         # Mudar para coleta de exames de imagem
-        self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
-        response_lines.append(self.formatador.formatar_image_exam_question())
+        self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
+        response_lines.append(self.formatador_whatsapp.formatar_image_exam_question())
         
         return "\n".join(response_lines)
     
@@ -304,13 +304,13 @@ class AssistenteMedico:
         if entities['exams']:
             for exam_id, result in entities['exams'].items():
                 if exam_id in ['raio_x_torax', 'tomografia_torax']:
-                    self.session_manager.add_exam(session['id'], exam_id, result)
+                    self.gerenciador_sessao.adicionar_exame(session['id'], exam_id, result)
         
         # Verificar se informou "não realizou" ou similar
         mensagem_minuscula = message.lower()
         if any(phrase in mensagem_minuscula for phrase in ['não realizou', 'nao realizou', 'não fez', 'nao fez']):
             # Marcar como não realizado
-            self.session_manager.add_exam(session['id'], 'raio_x_torax', 'não realizado')
+            self.gerenciador_sessao.adicionar_exame(session['id'], 'raio_x_torax', 'não realizado')
         
         # Avançar para exames laboratoriais
         return self._transition_to_lab_exams(session['id'])
@@ -323,7 +323,7 @@ class AssistenteMedico:
         # CRITICAL FIX: Salvar TODOS os exames encontrados (não apenas TB)
         if entities['exams']:
             for exam_id, result in entities['exams'].items():
-                self.session_manager.add_exam(session['id'], exam_id, result)
+                self.gerenciador_sessao.adicionar_exame(session['id'], exam_id, result)
                 logger.info(f"💾 Exam saved: {exam_id} = {result}")
         
         # Verificar se informou "não realizou"
@@ -344,8 +344,8 @@ class AssistenteMedico:
         # Se querem continuar investigação
         if 'continuar' in message.lower() or 'mais' in message.lower():
             # Voltar para coleta de exames lab
-            self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
-            return self.formatador.formatar_lab_exam_question()
+            self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
+            return self.formatador_whatsapp.formatar_lab_exam_question()
         
         # Mostrar resumo novamente
         return self._generate_final_summary(session)
@@ -353,7 +353,7 @@ class AssistenteMedico:
     def _ask_missing_symptoms(self, session_id: int) -> str:
         """Pergunta sobre sintomas faltantes"""
         required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-        missing = self.session_manager.get_missing_symptoms(session_id, required_symptoms)
+        missing = self.gerenciador_sessao.get_missing_symptoms(session_id, required_symptoms)
         
         if missing:
             return self._ask_specific_symptom(missing[0], is_first=True)
@@ -362,7 +362,7 @@ class AssistenteMedico:
     
     def _ask_specific_symptom(self, symptom_id: str, is_first: bool = False) -> str:
         """Pergunta sobre um sintoma específico"""
-        return self.formatador.formatar_symptom_question(symptom_id, is_first)
+        return self.formatador_whatsapp.formatar_symptom_question(symptom_id, is_first)
     
     def _transition_to_lab_exams(self, session_id: int) -> str:
         """Transição para coleta de exames laboratoriais"""
@@ -374,15 +374,15 @@ class AssistenteMedico:
         
         # Atualizar probabilidade
         if most_likely_prob > 0:
-            self.session_manager.update_probability(session_id, most_likely_prob)
-            self.session_manager.log_decision(
+            self.gerenciador_sessao.update_probability(session_id, most_likely_prob)
+            self.gerenciador_sessao.log_decision(
                 session_id, 
                 most_likely_data['active_rules'], 
                 most_likely_prob
             )
         
         # Mudar estado
-        self.session_manager.update_state(session_id, EstadoSessao.COLETANDO_EXAMES_LAB)
+        self.gerenciador_sessao.atualizar_estado(session_id, EstadoSessao.COLETANDO_EXAMES_LAB)
         
         # Resposta com avaliação parcial
         lines = []
@@ -395,7 +395,7 @@ class AssistenteMedico:
             lines.append("🟡 SUSPEITA MODERADA")
         
         lines.append("")
-        lines.append(self.formatador.formatar_lab_exam_question())
+        lines.append(self.formatador_whatsapp.formatar_lab_exam_question())
         
         return "\n".join(lines)
     
@@ -409,15 +409,15 @@ class AssistenteMedico:
         
         # Atualizar probabilidade
         if most_likely_prob > 0:
-            self.session_manager.update_probability(session_id, most_likely_prob)
-            self.session_manager.log_decision(
+            self.gerenciador_sessao.update_probability(session_id, most_likely_prob)
+            self.gerenciador_sessao.log_decision(
                 session_id, 
                 most_likely_data['active_rules'], 
                 most_likely_prob
             )
         
         # Mudar estado
-        self.session_manager.update_state(session_id, EstadoSessao.APRESENTANDO_RESULTADO)
+        self.gerenciador_sessao.atualizar_estado(session_id, EstadoSessao.APRESENTANDO_RESULTADO)
         
         # Apresentar resultado multi-doenças
         presentation = self._present_multi_disease_results(session_id, results)
@@ -426,20 +426,20 @@ class AssistenteMedico:
     
     def _generate_current_summary(self, session: Dict) -> str:
         """Gera resumo do estado atual"""
-        collected_data = self.session_manager.get_collected_data(session['id'])
-        active_rules, probability, _ = self.rules_engine.evaluate_all_rules(collected_data)
+        collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
+        active_rules, probability, _ = self.motor_regras.evaluate_all_rules(collected_data)
         
-        return self.formatador.formatar_case_summary(session, active_rules, probability)
+        return self.formatador_whatsapp.formatar_case_summary(session, active_rules, probability)
     
     def _generate_final_summary(self, session: Dict) -> str:
         """Gera resumo final do caso"""
-        collected_data = self.session_manager.get_collected_data(session['id'])
-        active_rules, probability, explanation = self.rules_engine.evaluate_all_rules(collected_data)
+        collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
+        active_rules, probability, explanation = self.motor_regras.evaluate_all_rules(collected_data)
         
-        recommendations = self.recommendation_engines['tuberculose'].get_recommendations(
+        recommendations = self.motores_recomendacao['tuberculose'].get_recommendations(
             active_rules, collected_data, probability
         )
-        recs_text = self.recommendation_engines['tuberculose'].format_recommendations(recommendations)
+        recs_text = self.motores_recomendacao['tuberculose'].format_recommendations(recommendations)
         
         return f"{explanation}\n\n{recs_text}\n\nDigite SALVAR para finalizar."
     
@@ -448,9 +448,9 @@ class AssistenteMedico:
         if session_id:
             session = {'id': session_id}
         elif phone_number:
-            session = self.session_manager.get_or_create_session(phone_number)
+            session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
         else:
-            return self.formatador.formatar_error_message("no_session")
+            return self.formatador_whatsapp.formatar_error_message("no_session")
         
         # Obter probabilidade final
         case = self.banco.get_case_by_session(session['id'])
@@ -458,9 +458,9 @@ class AssistenteMedico:
         case_id = case['id'] if case else 0
         
         # Completar sessão
-        self.session_manager.complete_session(session['id'])
+        self.gerenciador_sessao.complete_session(session['id'])
         
-        return self.formatador.formatar_save_confirmation(case_id, probability)
+        return self.formatador_whatsapp.formatar_save_confirmation(case_id, probability)
     
     # ==================== MULTI-DISEASE SUPPORT ====================
     
@@ -471,8 +471,8 @@ class AssistenteMedico:
         Returns:
             Dict com resultados de MultiDiseaseEvaluator
         """
-        collected_data = self.session_manager.get_collected_data(session_id)
-        results = self.multi_evaluator.evaluate_all_diseases(collected_data)
+        collected_data = self.gerenciador_sessao.obter_dados_coletados(session_id)
+        results = self.avaliador_multi_doencas.evaluate_all_diseases(collected_data)
         
         # Log results
         logger.info(f"Multi-disease evaluation: most_likely={results['most_likely']}")
@@ -528,13 +528,13 @@ class AssistenteMedico:
             lines.append(f"✅ {rule_id}")
         
         # Recomendações da doença mais provável
-        recs = self.recommendation_engines[most_likely].get_recommendations(
+        recs = self.motores_recomendacao[most_likely].get_recommendations(
             active_rules=most_likely_data['active_rules'],
-            collected_data=self.session_manager.get_collected_data(session_id),
+            collected_data=self.gerenciador_sessao.obter_dados_coletados(session_id),
             probability=most_likely_data['probability']
         )
         
-        recs_text = self.recommendation_engines[most_likely].format_recommendations(recs)
+        recs_text = self.motores_recomendacao[most_likely].format_recommendations(recs)
         lines.append(f"\n{recs_text}")
         
         # Sugestão de exames diferenciais se necessário
@@ -684,7 +684,7 @@ class AssistenteMedico:
         
         # Salvar entidades clarificadas
         for symptom_id, value in entities['symptoms'].items():
-            self.session_manager.add_symptom(session_id, symptom_id, value)
+            self.gerenciador_sessao.adicionar_sintoma(session_id, symptom_id, value)
         
         return entities
     

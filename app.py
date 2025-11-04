@@ -76,10 +76,10 @@ def webhook():
             logger.info(f"🔍 Comprimento do texto de resposta: {len(texto_resposta)}")
             logger.info(f"🔍 Prévia do texto de resposta: {texto_resposta[:100]}...")
             
-            COMPRIMENTO_MAXIMO = 1600
-            if len(texto_resposta) > COMPRIMENTO_MAXIMO:
-                logger.warning(f"⚠️ Resposta muito longa ({len(texto_resposta)} caracteres), truncando para {COMPRIMENTO_MAXIMO}")
-                texto_resposta = texto_resposta[:COMPRIMENTO_MAXIMO-50] + "\n\n...(mensagem truncada)"
+            TAMANHO_MAXIMO_RESPOSTA = 1600
+            if len(texto_resposta) > TAMANHO_MAXIMO_RESPOSTA:
+                logger.warning(f"⚠️ Resposta muito longa ({len(texto_resposta)} caracteres), truncando para {TAMANHO_MAXIMO_RESPOSTA}")
+                texto_resposta = texto_resposta[:TAMANHO_MAXIMO_RESPOSTA-50] + "\n\n...(mensagem truncada)"
             
             banco.save_message(remetente, 'saida', texto_resposta, status='enviado')
             
@@ -116,12 +116,12 @@ def status():
 @app.route('/health', methods=['GET'])
 def saude():
     try:
-        status_banco = 'OK'  # BancoDados não tem método de verificação, mas está funcionando
+        status_banco_dados = 'OK'  # BancoDados não tem método de verificação, mas está funcionando
         
         return jsonify({
             'status': 'saudavel',
             'timestamp': datetime.now().isoformat(),
-            'banco_dados': status_banco,
+            'banco_dados': status_banco_dados,
             'assistente_medico': 'OK'
         }), 200
         
@@ -139,16 +139,16 @@ def depurar():
         mensagens_recentes = []  # Método não implementado ainda
         
         return jsonify({
-            'status': 'informacoes_de_depuracao',
+            'status': 'informacoes_depuracao',
             'timestamp': datetime.now().isoformat(),
             'ambiente': os.getenv('AMBIENTE_FLASK', 'desenvolvimento'),
             'mensagens_recentes': mensagens_recentes,
             'endpoints': {
                 '/': 'Interface web do chat',
                 '/webhook': 'Processamento de mensagens (POST)',
-                '/status': 'Atualizações de status (POST)',
-                '/health': 'Verificação de saúde (GET)',
-                '/debug': 'Informações de depuração (GET)'
+                '/status': 'Atualizacoes de status (POST)',
+                '/health': 'Verificacao de saude (GET)',
+                '/debug': 'Informacoes de depuracao (GET)'
             }
         }), 200
         
