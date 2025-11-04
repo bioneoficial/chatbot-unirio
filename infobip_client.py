@@ -79,6 +79,11 @@ class InfoBipClient:
                     None
                 )
                 
+                # Debug: Show all possible keys
+                logger.info(f"🔍 Available keys in response: {list(result.keys())}")
+                if 'messageId' in result:
+                    logger.info(f"🔍 Found messageId directly: {result['messageId']}")
+                
                 if message_id:
                     logger.info(f"✅ InfoBip message sent successfully, ID: {message_id}")
                     return message_id
