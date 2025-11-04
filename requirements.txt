@@ -1,5 +1,12 @@
+# Flask Web Application
 Flask==2.3.3
 python-dotenv==1.0.0
-flask-cors==6.0.0
-python-dateutil==2.8.2
-requests==2.32.3
+
+# Database
+SQLAlchemy==2.0.21
+
+# Medical Assistant (se houver dependências específicas)
+# Adicione aqui quaisquer dependências do medical_assistant.py
+
+# Logging e utilitários
+requests==2.31.0  # Mantido para possíveis futuras integrações
