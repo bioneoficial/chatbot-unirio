@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Médico - Tuberculose Pulmonar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .chat-container {
+            height: calc(100vh - 200px);
+            max-height: 600px;
+        }
+        .message-bubble {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .typing-indicator {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-4 max-w-4xl">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-500 p-3 rounded-full">
+                        <i data-lucide="stethoscope" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Assistente Médico</h1>
+                        <p class="text-gray-600">Diagnóstico de Tuberculose Pulmonar</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-sm text-gray-600">Online</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Container -->
+        <div class="bg-white rounded-lg shadow-md p-4">
+            <div id="chatContainer" class="chat-container overflow-y-auto border rounded-lg p-4 bg-gray-50">
+                <!-- Welcome Message -->
+                <div class="flex items-start space-x-3 mb-4">
+                    <div class="bg-blue-500 p-2 rounded-full">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="message-bubble bg-white p-4 rounded-lg shadow-sm max-w-md">
+                        <p class="text-gray-800">Olá, Dr(a)! 👨‍⚕️</p>
+                        <p class="text-gray-800 mt-2">Sou seu assistente para diagnóstico de Tuberculose Pulmonar.</p>
+                        <p class="text-gray-800 mt-2">Como posso ajudar?</p>
+                        <ul class="text-gray-700 mt-3 space-y-1">
+                            <li>• Digite <strong>NOVO</strong> para avaliar um paciente</li>
+                            <li>• Digite <strong>AJUDA</strong> para ver comandos</li>
+                            <li>• Digite <strong>REGRAS</strong> para ver critérios diagnósticos</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="mt-4 border-t pt-4">
+                <div class="flex space-x-2">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        placeholder="Digite sua mensagem..."
+                        class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        onkeypress="if(event.key === 'Enter') sendMessage()"
+                    >
+                    <button 
+                        onclick="sendMessage()"
+                        class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                    >
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Enviar</span>
+                    </button>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <button onclick="sendQuickMessage('NOVO')" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm transition-colors">
+                        NOVO
+                    </button>
+                    <button onclick="sendQuickMessage('AJUDA')" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm transition-colors">
+                        AJUDA
+                    </button>
+                    <button onclick="sendQuickMessage('REGRAS')" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm transition-colors">
+                        REGRAS
+                    </button>
+                    <button onclick="sendQuickMessage('TOSSE')" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm transition-colors">
+                        TOSSE
+                    </button>
+                    <button onclick="sendQuickMessage('FEBRE')" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm transition-colors">
+                        FEBRE
+                    </button>
+                    <button onclick="clearChat()" class="bg-red-100 hover:bg-red-200 text-red-600 px-3 py-1 rounded text-sm transition-colors">
+                        <i data-lucide="trash-2" class="w-3 h-3 inline"></i>
+                        Limpar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="mt-4 bg-white rounded-lg shadow-md p-3">
+            <div class="flex items-center justify-between text-sm">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="activity" class="w-4 h-4 text-gray-500"></i>
+                    <span class="text-gray-600">Status: <span id="status" class="text-green-600 font-medium">Conectado</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="message-circle" class="w-4 h-4 text-gray-500"></i>
+                    <span class="text-gray-600">Mensagens: <span id="messageCount" class="font-medium">1</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        let messageCount = 1;
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const statusElement = document.getElementById('status');
+        const messageCountElement = document.getElementById('messageCount');
+
+        function addMessage(content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex items-start space-x-3 mb-4 ${isUser ? 'justify-end' : ''}`;
+            
+            if (isUser) {
+                messageDiv.innerHTML = `
+                    <div class="message-bubble bg-blue-500 text-white p-4 rounded-lg shadow-sm max-w-md">
+                        <p>${content}</p>
+                        <div class="text-xs mt-1 opacity-75">${new Date().toLocaleTimeString('pt-BR')}</div>
+                    </div>
+                    <div class="bg-gray-400 p-2 rounded-full">
+                        <i data-lucide="user" class="w-4 h-4 text-white"></i>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="bg-blue-500 p-2 rounded-full">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="message-bubble bg-white p-4 rounded-lg shadow-sm max-w-md">
+                        <p class="text-gray-800">${content}</p>
+                        <div class="text-xs mt-1 text-gray-500">${new Date().toLocaleTimeString('pt-BR')}</div>
+                    </div>
+                `;
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            messageCount++;
+            messageCountElement.textContent = messageCount;
+            
+            // Reinitialize icons for new elements
+            lucide.createIcons();
+        }
+
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typingIndicator';
+            typingDiv.className = 'flex items-start space-x-3 mb-4';
+            typingDiv.innerHTML = `
+                <div class="bg-blue-500 p-2 rounded-full">
+                    <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow-sm typing-indicator">
+                    <div class="flex space-x-1">
+                        <div class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full"></div>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(typingDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, true);
+            messageInput.value = '';
+
+            // Show typing indicator
+            showTypingIndicator();
+            statusElement.textContent = 'Digitando...';
+            statusElement.className = 'text-yellow-600 font-medium';
+
+            try {
+                // Send to webhook
+                const response = await fetch('/webhook', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        results: [{
+                            from: 'web_user',
+                            to: 'chatbot',
+                            message: {
+                                text: message,
+                                type: 'TEXT'
+                            },
+                            messageId: 'web_' + Date.now(),
+                            receivedAt: new Date().toISOString()
+                        }]
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    hideTypingIndicator();
+                    
+                    // Use real response from Medical Assistant
+                    addMessage(data.message || 'Resposta não recebida', false);
+                    
+                    statusElement.textContent = 'Conectado';
+                    statusElement.className = 'text-green-600 font-medium';
+                } else {
+                    throw new Error('Erro ao enviar mensagem');
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage('Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente.', false);
+                statusElement.textContent = 'Erro';
+                statusElement.className = 'text-red-600 font-medium';
+            }
+        }
+
+        function sendQuickMessage(message) {
+            messageInput.value = message;
+            sendMessage();
+        }
+
+        function clearChat() {
+            chatContainer.innerHTML = `
+                <div class="flex items-start space-x-3 mb-4">
+                    <div class="bg-blue-500 p-2 rounded-full">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div class="message-bubble bg-white p-4 rounded-lg shadow-sm max-w-md">
+                        <p class="text-gray-800">Olá, Dr(a)! 👨‍⚕️</p>
+                        <p class="text-gray-800 mt-2">Sou seu assistente para diagnóstico de Tuberculose Pulmonar.</p>
+                        <p class="text-gray-800 mt-2">Como posso ajudar?</p>
+                        <ul class="text-gray-700 mt-3 space-y-1">
+                            <li>• Digite <strong>NOVO</strong> para avaliar um paciente</li>
+                            <li>• Digite <strong>AJUDA</strong> para ver comandos</li>
+                            <li>• Digite <strong>REGRAS</strong> para ver critérios diagnósticos</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            messageCount = 1;
+            messageCountElement.textContent = messageCount;
+            lucide.createIcons();
+        }
+
+        // Função removida - agora usamos Medical Assistant real via API
+
+        // Focus input on load
+        messageInput.focus();
+    </script>
+</body>
+</html>

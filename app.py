@@ -1,11 +1,12 @@
 import os
 import logging
 from datetime import datetime
-from flask import Flask, request, jsonify, Response
-from dotenv import load_dotenv
-from functools import wraps
-from database import Database
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from medical_assistant import MedicalAssistant
+from database import Database
+import logging
+import os
+from datetime import datetime
 from infobip_client import InfoBipClient
 
 # Configure logging
