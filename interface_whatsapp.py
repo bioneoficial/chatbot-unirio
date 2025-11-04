@@ -24,6 +24,10 @@ class FormatadorWhatsApp:
             "• Digite REGRAS para ver critérios diagnósticos"
         )
     
+    def formatar_greeting(self) -> str:
+        """Alias para formatar_saudacao - mantido para compatibilidade"""
+        return self.formatar_saudacao()
+    
     def formatar_prompt_novo_caso(self) -> str:
         """Solicita informações sobre novo caso"""
         return (
@@ -179,6 +183,10 @@ class FormatadorWhatsApp:
             "descrevendo os sintomas e exames do paciente."
         )
     
+    def formatar_help_menu(self) -> str:
+        """Alias para formatar_menu_ajuda - mantido para compatibilidade"""
+        return self.formatar_menu_ajuda()
+    
     def formatar_info_regras(self, rules_text: str) -> str:
         """Formata informações sobre as regras"""
         return rules_text
@@ -217,6 +225,58 @@ class FormatadorWhatsApp:
         """Retorna data atual formatada"""
         from datetime import datetime
         return datetime.now().strftime("%d/%m/%Y %H:%M")
+    
+    def formatar_new_case_prompt(self) -> str:
+        """Prompt para novo caso clinico"""
+        return (
+            "📋 NOVO CASO CLÍNICO\n\n"
+            "Vamos iniciar a avaliação do paciente.\n\n"
+            "Por favor, informe:\n"
+            "• ID do paciente (opcional)\n"
+            "• Sintomas principais\n"
+            "• Duração dos sintomas\n\n"
+            "Exemplo: 'Paciente 123, tosse há 4 semanas, febre diária'\n\n"
+            "Ou digite AJUDA para ver comandos disponíveis."
+        )
+    
+    def formatar_error_message(self, error_type: str = "generic") -> str:
+        """Mensagens de erro traduzidas"""
+        messages = {
+            "generic": "❌ Desculpe, ocorreu um erro. Por favor, tente novamente.",
+            "no_session": "⚠️ Nenhuma avaliação em andamento. Digite NOVO para iniciar.",
+            "invalid_input": "🤔 Não entendi. Por favor, seja mais específico ou digite AJUDA.",
+            "invalid_state": "🔄 Estado inválido da sessão. Por favor, digite NOVO para reiniciar."
+        }
+        return messages.get(error_type, messages["generic"])
+    
+    def formatar_cancel_confirmation(self) -> str:
+        """Confirmação de cancelamento - alias para compatibilidade"""
+        return self.formatar_confirmacao_cancelamento()
+    
+    def formatar_symptom_confirmation(self, symptoms: Dict) -> str:
+        """Confirmação de sintomas - alias para compatibilidade"""
+        return self.formatar_confirmacao_sintomas(symptoms)
+    
+    def formatar_lab_exam_question(self) -> str:
+        """Pergunta sobre exames laboratoriais - alias para compatibilidade"""
+        return self.formatar_pergunta_exame_laboratorio()
+    
+    def formatar_image_exam_question(self) -> str:
+        """Pergunta sobre exames de imagem - alias para compatibilidade"""
+        return self.formatar_pergunta_exame_imagem()
+    
+    def formatar_symptom_question(self, symptom_name: str, is_first: bool = False) -> str:
+        """Pergunta sobre sintoma - alias para compatibilidade"""
+        return self.formatar_pergunta_sintoma(symptom_name, is_first)
+    
+    def formatar_case_summary(self, session_data: EstadoSessao, active_rules: List[str], 
+                            probability: float) -> str:
+        """Resumo do caso - alias para compatibilidade"""
+        return self.formatar_resumo_caso(session_data, active_rules, probability)
+    
+    def formatar_save_confirmation(self, case_id: int, probability: float) -> str:
+        """Confirmação de salvamento - alias para compatibilidade"""
+        return self.formatar_confirmacao_salvamento(case_id, probability)
     
     def formatar_nao_entendido(self, suggestion: str = "") -> str:
         """Mensagem quando não entende a entrada"""
