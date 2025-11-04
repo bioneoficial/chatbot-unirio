@@ -10,33 +10,33 @@ from enum import Enum
 
 class CategoriaSintoma(Enum):
     """Categorias de sintomas"""
-    RESPIRATORY = "respiratorio"
-    SYSTEMIC = "sistemico"
-    CONSTITUTIONAL = "constitucional"
+    RESPIRATORIO = "respiratorio"
+    SISTEMICO = "sistemico"
+    CONSTITUCIONAL = "constitucional"
 
 
 class TipoExame(Enum):
     """Tipos de exames"""
-    IMAGE = "imagem"
-    LABORATORY = "laboratorial"
-    CLINICAL = "clinico"
+    IMAGEM = "imagem"
+    LABORATORIAL = "laboratorial"
+    CLINICO = "clinico"
 
 
 @dataclass
 class Sintoma:
     """Definição de um sintoma"""
     id: str
-    name: str
-    category: CategoriaSintoma
-    synonyms: List[str]
-    description: str = ""
+    nome: str
+    categoria: CategoriaSintoma
+    sinonimos: List[str]
+    descricao: str = ""
     
-    def matches(self, text: str) -> bool:
+    def corresponde(self, texto: str) -> bool:
         """Verifica se o texto contém o sintoma ou sinônimos"""
-        text_lower = text.lower()
+        texto_minusculo = texto.lower()
         return (
-            self.name.lower() in text_lower or
-            any(syn.lower() in text_lower for syn in self.synonyms)
+            self.nome.lower() in texto_minusculo or
+            any(sin.lower() in texto_minusculo for sin in self.sinonimos)
         )
 
 
@@ -44,17 +44,17 @@ class Sintoma:
 class Exame:
     """Definição de um exame"""
     id: str
-    name: str
-    type: TipoExame
-    synonyms: List[str]
-    description: str = ""
+    nome: str
+    tipo: TipoExame
+    sinonimos: List[str]
+    descricao: str = ""
     
-    def matches(self, text: str) -> bool:
+    def corresponde(self, texto: str) -> bool:
         """Verifica se o texto contém o exame ou sinônimos"""
-        text_lower = text.lower()
+        texto_minusculo = texto.lower()
         return (
-            self.name.lower() in text_lower or
-            any(syn.lower() in text_lower for syn in self.synonyms)
+            self.nome.lower() in texto_minusculo or
+            any(sin.lower() in texto_minusculo for sin in self.sinonimos)
         )
 
 
@@ -62,21 +62,21 @@ class Exame:
 class Doenca:
     """Definição de uma doença"""
     id: str
-    name: str
-    icd_code: str
-    description: str = ""
+    nome: str
+    codigo_cid: str
+    descricao: str = ""
 
 
 @dataclass
 class Regra:
     """Definição de uma regra de diagnóstico"""
     id: str
-    name: str
-    conditions: Dict[str, bool]
-    probability: float
-    disease_id: str
-    requires_all: bool = True
-    description: str = ""
+    nome: str
+    condicoes: Dict[str, bool]
+    probabilidade: float
+    id_doenca: str
+    requer_todos: bool = True
+    descricao: str = ""
 
 
 # ==================== SINTOMAS ====================
@@ -85,31 +85,31 @@ class Regra:
 TB_SYMPTOMS = {
     'tosse_cronica': Sintoma(
         id='tosse_cronica',
-        name='Tosse crônica',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['tosse', 'tossindo', 'tussis', 'tosse seca', 'tosse produtiva'],
-        description='Tosse persistente por mais de 3 semanas'
+        nome='Tosse crônica',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['tosse', 'tossindo', 'tussis', 'tosse seca', 'tosse produtiva'],
+        descricao='Tosse persistente por mais de 3 semanas'
     ),
     'febre': Sintoma(
         id='febre',
-        name='Febre diária',
-        category=CategoriaSintoma.SYSTEMIC,
-        synonyms=['febre', 'febril', 'temperatura', 'hipertermia', 'febricitante'],
-        description='Febre diária, geralmente vespertina'
+        nome='Febre diária',
+        categoria=CategoriaSintoma.SISTEMICO,
+        sinonimos=['febre', 'febril', 'temperatura', 'hipertermia', 'febricitante'],
+        descricao='Febre diária, geralmente vespertina'
     ),
     'perda_peso': Sintoma(
         id='perda_peso',
-        name='Perda de peso',
-        category=CategoriaSintoma.CONSTITUTIONAL,
-        synonyms=['emagrecimento', 'perda de peso', 'perda peso', 'emagreceu', 'perdeu peso', 'emagrecer', 'emagrecimento'],
-        description='Emagrecimento não intencional'
+        nome='Perda de peso',
+        categoria=CategoriaSintoma.CONSTITUCIONAL,
+        sinonimos=['emagrecimento', 'perda de peso', 'perda peso', 'emagreceu', 'perdeu peso', 'emagrecer', 'emagrecimento'],
+        descricao='Emagrecimento não intencional'
     ),
     'sudorese_noturna': Sintoma(
         id='sudorese_noturna',
-        name='Sudorese noturna',
-        category=CategoriaSintoma.CONSTITUTIONAL,
-        synonyms=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna', 'suor', 'suando', 'transpirando'],
-        description='Transpiração excessiva durante a noite'
+        nome='Sudorese noturna',
+        categoria=CategoriaSintoma.CONSTITUCIONAL,
+        sinonimos=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna', 'suor', 'suando', 'transpirando'],
+        descricao='Transpiração excessiva durante a noite'
     )
 }
 
@@ -117,51 +117,51 @@ TB_SYMPTOMS = {
 PNEUMONIA_SYMPTOMS = {
     'febre_alta': Sintoma(
         id='febre_alta',
-        name='Febre alta (≥38°C)',
-        category=CategoriaSintoma.SYSTEMIC,
-        synonyms=['febre alta', 'febre acima de 38', 'febre 39', 'febre 40', 'febril', 
+        nome='Febre alta (≥38°C)',
+        categoria=CategoriaSintoma.SISTEMICO,
+        sinonimos=['febre alta', 'febre acima de 38', 'febre 39', 'febre 40', 'febril', 
                   'febre elevada', 'temperatura alta', 'hipertermia', 'febrão', 'febre intensa'],
-        description='Febre ≥38°C de início agudo'
+        descricao='Febre ≥38°C de início agudo'
     ),
     'tosse_produtiva': Sintoma(
         id='tosse_produtiva',
-        name='Tosse produtiva',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['tosse produtiva', 'tosse com catarro', 'tosse com expectoração',
+        nome='Tosse produtiva',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['tosse produtiva', 'tosse com catarro', 'tosse com expectoração',
                   'tosse com secreção', 'catarro', 'escarro', 'expectoração',
                   'tosse úmida', 'tosse com fleuma', 'tossindo catarro',
                   'catarro amarelo', 'catarro verde', 'catarro purulento',
                   'escarro purulento', 'secreção amarelada', 'catarro espesso'],
-        description='Tosse com expectoração purulenta'
+        descricao='Tosse com expectoração purulenta'
     ),
     'dor_toracica': Sintoma(
         id='dor_toracica',
-        name='Dor torácica',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['dor torácica', 'dor no peito', 'dor toracica', 'dor ao respirar',
+        nome='Dor torácica',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['dor torácica', 'dor no peito', 'dor toracica', 'dor ao respirar',
                   'dor pleurítica', 'dor ao inspirar', 'aperto no peito',
                   'pontada no peito', 'fisgada no peito', 'dor ao tossir',
                   'dor no tórax', 'dor lateral do peito'],
-        description='Dor torácica tipo pleurítica'
+        descricao='Dor torácica tipo pleurítica'
     ),
     'dispneia': Sintoma(
         id='dispneia',
-        name='Falta de ar',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['dispneia', 'falta de ar', 'dispneia aos esforços',
+        nome='Falta de ar',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['dispneia', 'falta de ar', 'dispneia aos esforços',
                   'cansaço', 'canseira', 'fôlego curto', 'dificuldade para respirar',
                   'respiração difícil', 'fica sem ar', 'ofegante',
                   'ar curto', 'respiração curta', 'sem fôlego'],
-        description='Dispneia de início agudo'
+        descricao='Dispneia de início agudo'
     ),
     'mal_estar': Sintoma(
         id='mal_estar',
-        name='Mal-estar geral',
-        category=CategoriaSintoma.CONSTITUTIONAL,
-        synonyms=['mal-estar', 'mal estar', 'indisposição', 'prostração',
+        nome='Mal-estar geral',
+        categoria=CategoriaSintoma.CONSTITUCIONAL,
+        sinonimos=['mal-estar', 'mal estar', 'indisposição', 'prostração',
                   'fraqueza', 'abatido', 'derrubado', 'mole', 'sem energia',
                   'cansado', 'fadiga', 'astenia', 'indisposto', 'quebrado'],
-        description='Mal-estar geral e prostração'
+        descricao='Mal-estar geral e prostração'
     )
 }
 
@@ -169,41 +169,41 @@ PNEUMONIA_SYMPTOMS = {
 ASMA_SYMPTOMS = {
     'dispneia_recorrente': Sintoma(
         id='dispneia_recorrente',
-        name='Dispneia recorrente',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['dispneia recorrente', 'crises de falta de ar', 'episódios de dispneia',
+        nome='Dispneia recorrente',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['dispneia recorrente', 'crises de falta de ar', 'episódios de dispneia',
                   'falta de ar às vezes', 'crise asmática', 'crise de asma', 'falta de ar repetida'],
-        description='Episódios recorrentes de falta de ar'
+        descricao='Episódios recorrentes de falta de ar'
     ),
     'chiado': Sintoma(
         id='chiado',
-        name='Chiado no peito (sibilos)',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['chiado', 'chiado no peito', 'sibilância', 'sibilos',
+        nome='Chiado no peito (sibilos)',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['chiado', 'chiado no peito', 'sibilância', 'sibilos',
                   'sibilo', 'piado', 'chia ao respirar', 'peito chiando',
                   'apito no peito', 'miado', 'ronco no peito',
                   'chiado ao expirar', 'som de apito', 'peito piando'],
-        description='Sibilância audível - MUITO ESPECÍFICO DE ASMA'
+        descricao='Sibilância audível - MUITO ESPECÍFICO DE ASMA'
     ),
     'tosse_seca': Sintoma(
         id='tosse_seca',
-        name='Tosse seca',
-        category=CategoriaSintoma.RESPIRATORY,
-        synonyms=['tosse seca', 'tosse sem catarro', 'tosse improdutiva',
+        nome='Tosse seca',
+        categoria=CategoriaSintoma.RESPIRATORIO,
+        sinonimos=['tosse seca', 'tosse sem catarro', 'tosse improdutiva',
                   'tosse irritativa', 'tosse noturna', 'tosse pela manhã',
                   'tosse ao dormir', 'tosse que acorda', 'tosse de madrugada',
                   'tosse à noite', 'tosse matinal'],
-        description='Tosse seca, especialmente noturna/matinal'
+        descricao='Tosse seca, especialmente noturna/matinal'
     ),
     'desencadeantes': Sintoma(
         id='desencadeantes',
-        name='Desencadeantes identificados',
-        category=CategoriaSintoma.SYSTEMIC,
-        synonyms=['após exercício', 'ao correr', 'ao fazer esporte', 'atividade física',
+        nome='Desencadeantes identificados',
+        categoria=CategoriaSintoma.SISTEMICO,
+        sinonimos=['após exercício', 'ao correr', 'ao fazer esporte', 'atividade física',
                   'poeira', 'pó', 'ácaro', 'mofo', 'pelo de animal',
                   'fumaça', 'cigarro', 'cheiro forte', 'perfume',
                   'frio', 'tempo frio', 'ar frio', 'ar condicionado'],
-        description='Sintomas desencadeados por alérgenos, exercício ou irritantes'
+        descricao='Sintomas desencadeados por alérgenos, exercício ou irritantes'
     )
 }
 
@@ -214,47 +214,47 @@ TB_EXAMS = {
     # Exames de Imagem
     'raio_x_torax': Exame(
         id='raio_x_torax',
-        name='Raio-X de tórax',
-        type=TipoExame.IMAGE,
-        synonyms=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
-        description='Radiografia de tórax'
+        nome='Raio-X de tórax',
+        tipo=TipoExame.IMAGEM,
+        sinonimos=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
+        descricao='Radiografia de tórax'
     ),
     'tomografia_torax': Exame(
         id='tomografia_torax',
-        name='Tomografia de tórax',
-        type=TipoExame.IMAGE,
-        synonyms=['tomografia', 'tc', 'tac', 'tc tórax', 'tomografia computadorizada'],
-        description='Tomografia computadorizada de tórax'
+        nome='Tomografia de tórax',
+        tipo=TipoExame.IMAGEM,
+        sinonimos=['tomografia', 'tc', 'tac', 'tc tórax', 'tomografia computadorizada'],
+        descricao='Tomografia computadorizada de tórax'
     ),
     
     # Exames Laboratoriais
     'igra': Exame(
         id='igra',
-        name='IGRA',
-        type=TipoExame.LABORATORY,
-        synonyms=['igra', 'quantiferon', 'interferon-gamma'],
-        description='Interferon-Gamma Release Assay'
+        nome='IGRA',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['igra', 'quantiferon', 'interferon-gamma'],
+        descricao='Interferon-Gamma Release Assay'
     ),
     'ppd': Exame(
         id='ppd',
-        name='PPD',
-        type=TipoExame.LABORATORY,
-        synonyms=['ppd', 'tuberculina', 'mantoux', 'prova tuberculínica'],
-        description='Teste cutâneo de tuberculina (PPD)'
+        nome='PPD',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['ppd', 'tuberculina', 'mantoux', 'prova tuberculínica'],
+        descricao='Teste cutâneo de tuberculina (PPD)'
     ),
     'baciloscopia': Exame(
         id='baciloscopia',
-        name='Baciloscopia de escarro',
-        type=TipoExame.LABORATORY,
-        synonyms=['baciloscopia', 'baar', 'ziehl', 'escarro', 'bacilo'],
-        description='Pesquisa de BAAR no escarro'
+        nome='Baciloscopia de escarro',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['baciloscopia', 'baar', 'ziehl', 'escarro', 'bacilo'],
+        descricao='Pesquisa de BAAR no escarro'
     ),
     'cultura_escarro': Exame(
         id='cultura_escarro',
-        name='Cultura de escarro',
-        type=TipoExame.LABORATORY,
-        synonyms=['cultura', 'cultura de escarro', 'cultura bk', 'cultura para bk'],
-        description='Cultura para Mycobacterium tuberculosis'
+        nome='Cultura de escarro',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['cultura', 'cultura de escarro', 'cultura bk', 'cultura para bk'],
+        descricao='Cultura para Mycobacterium tuberculosis'
     )
 }
 
@@ -262,43 +262,43 @@ TB_EXAMS = {
 PNEUMONIA_EXAMS = {
     'raio_x_torax': Exame(
         id='raio_x_torax',
-        name='Raio-X de tórax',
-        type=TipoExame.IMAGE,
-        synonyms=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
-        description='Radiografia de tórax'
+        nome='Raio-X de tórax',
+        tipo=TipoExame.IMAGEM,
+        sinonimos=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
+        descricao='Radiografia de tórax'
     ),
     'hemograma': Exame(
         id='hemograma',
-        name='Hemograma',
-        type=TipoExame.LABORATORY,
-        synonyms=['hemograma', 'hemograma completo', 'hemo', 'exame de sangue',
+        nome='Hemograma',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['hemograma', 'hemograma completo', 'hemo', 'exame de sangue',
                   'leucocitose', 'leucócitos', 'desvio esquerda', 'desvio à esquerda'],
-        description='Hemograma com leucocitose e desvio à esquerda'
+        descricao='Hemograma com leucocitose e desvio à esquerda'
     ),
     'pcr': Exame(
         id='pcr',
-        name='PCR',
-        type=TipoExame.LABORATORY,
-        synonyms=['pcr', 'proteína c reativa', 'proteina c reativa',
+        nome='PCR',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['pcr', 'proteína c reativa', 'proteina c reativa',
                   'pcr elevado', 'pcr alto', 'pcr aumentado'],
-        description='Proteína C Reativa'
+        descricao='Proteína C Reativa'
     ),
     'procalcitonina': Exame(
         id='procalcitonina',
-        name='Procalcitonina',
-        type=TipoExame.LABORATORY,
-        synonyms=['procalcitonina', 'pct', 'procalcitonina elevada',
+        nome='Procalcitonina',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['procalcitonina', 'pct', 'procalcitonina elevada',
                   'procalcitonina alta', 'procalcitonina aumentada'],
-        description='Procalcitonina sérica'
+        descricao='Procalcitonina sérica'
     ),
     'cultura_escarro': Exame(
         id='cultura_escarro',
-        name='Cultura de escarro',
-        type=TipoExame.LABORATORY,
-        synonyms=['cultura', 'cultura de escarro', 'cultura escarro',
+        nome='Cultura de escarro',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['cultura', 'cultura de escarro', 'cultura escarro',
                   'escarro cultura', 'bacterioscopia', 'pneumococo', 'streptococcus',
                   'haemophilus', 'staphylococcus', 'klebsiella'],
-        description='Cultura de escarro para bactérias'
+        descricao='Cultura de escarro para bactérias'
     )
 }
 
@@ -306,39 +306,39 @@ PNEUMONIA_EXAMS = {
 ASMA_EXAMS = {
     'espirometria': Exame(
         id='espirometria',
-        name='Espirometria',
-        type=TipoExame.CLINICAL,
-        synonyms=['espirometria', 'prova de função pulmonar', 'pfp',
+        nome='Espirometria',
+        tipo=TipoExame.CLINICO,
+        sinonimos=['espirometria', 'prova de função pulmonar', 'pfp',
                   'teste de sopro', 'exame do pulmão', 'teste pulmonar',
                   'vef1', 'vef 1', 'reversibilidade', 'broncodilatador'],
-        description='Espirometria com prova broncodilatadora'
+        descricao='Espirometria com prova broncodilatadora'
     ),
     'broncoprovocacao': Exame(
         id='broncoprovocacao',
-        name='Teste de broncoprovocação',
-        type=TipoExame.CLINICAL,
-        synonyms=['broncoprovocação', 'teste de metacolina',
+        nome='Teste de broncoprovocação',
+        tipo=TipoExame.CLINICO,
+        sinonimos=['broncoprovocação', 'teste de metacolina',
                   'teste de exercício', 'provocação brônquica',
                   'teste de hiperresponsividade', 'metacolina'],
-        description='Teste de broncoprovocação'
+        descricao='Teste de broncoprovocação'
     ),
     'feno': Exame(
         id='feno',
-        name='FeNO',
-        type=TipoExame.LABORATORY,
-        synonyms=['feno', 'óxido nítrico', 'oxido nitrico exalado',
+        nome='FeNO',
+        tipo=TipoExame.LABORATORIAL,
+        sinonimos=['feno', 'óxido nítrico', 'oxido nitrico exalado',
                   'no exalado', 'feno elevado', 'feno alto'],
-        description='Óxido nítrico exalado'
+        descricao='Óxido nítrico exalado'
     ),
     'resposta_terapeutica': Exame(
         id='resposta_terapeutica',
-        name='Resposta terapêutica',
-        type=TipoExame.CLINICAL,
-        synonyms=['broncodilatador', 'bd', 'bombinha', 'salbutamol',
+        nome='Resposta terapêutica',
+        tipo=TipoExame.CLINICO,
+        sinonimos=['broncodilatador', 'bd', 'bombinha', 'salbutamol',
                   'melhora com bd', 'respondeu ao bd', 'aliviou com bombinha',
                   'corticoide inalatório', 'budesonida', 'fluticasona',
                   'resposta ao tratamento', 'melhorou com remédio'],
-        description='Resposta a broncodilatador ou corticoide inalatório'
+        descricao='Resposta a broncodilatador ou corticoide inalatório'
     )
 }
 
@@ -348,9 +348,9 @@ ASMA_EXAMS = {
 DISEASES = {
     'tuberculose_pulmonar': Disease(
         id='tuberculose_pulmonar',
-        name='Tuberculose Pulmonar',
-        icd_code='A15.0',
-        description='Tuberculose do pulmão confirmada por exame bacteriológico e histológico'
+        nome='Tuberculose Pulmonar',
+        codigo_cid='A15.0',
+        descricao='Tuberculose do pulmão confirmada por exame bacteriológico e histológico'
     )
 }
 
@@ -360,67 +360,67 @@ DISEASES = {
 TB_RULES = {
     'R1': Rule(
         id='R1',
-        name='Sintomas Clínicos',
-        conditions={
+        nome='Sintomas Clínicos',
+        condicoes={
             'tosse_mais_3_semanas': True,
             'febre_diaria': True,
             'perda_peso': True,
             'sudorese_noturna': True
         },
-        probability=0.30,
-        disease_id='tuberculose_pulmonar',
-        requires_all=True,
-        description='Sintomas clínicos clássicos de TB: tosse > 3 semanas, febre, perda de peso e sudorese noturna'
+        probabilidade=0.30,
+        id_doenca='tuberculose_pulmonar',
+        requer_todos=True,
+        descricao='Sintomas clínicos clássicos de TB: tosse > 3 semanas, febre, perda de peso e sudorese noturna'
     ),
     
     'R2': Rule(
         id='R2',
-        name='Exames de Imagem Sugestivos',
-        conditions={
+        nome='Exames de Imagem Sugestivos',
+        condicoes={
             'raio_x_alterado': True,  # condensação ou derrame
             'tc_alterada': True
         },
-        probability=0.40,
-        disease_id='tuberculose_pulmonar',
-        requires_all=False,  # Pelo menos um
-        description='Alterações radiológicas sugestivas de TB em Raio-X ou TC de tórax'
+        probabilidade=0.40,
+        id_doenca='tuberculose_pulmonar',
+        requer_todos=False,  # Pelo menos um
+        descricao='Alterações radiológicas sugestivas de TB em Raio-X ou TC de tórax'
     ),
     
     'R3': Rule(
         id='R3',
-        name='IGRA Positivo',
-        conditions={
+        nome='IGRA Positivo',
+        condicoes={
             'igra_positivo': True
         },
-        probability=0.40,
-        disease_id='tuberculose_pulmonar',
-        requires_all=True,
-        description='Teste IGRA positivo indicando infecção por TB'
+        probabilidade=0.40,
+        id_doenca='tuberculose_pulmonar',
+        requer_todos=True,
+        descricao='Teste IGRA positivo indicando infecção por TB'
     ),
     
     'R4': Rule(
         id='R4',
-        name='PPD Positivo',
-        conditions={
+        nome='PPD Positivo',
+        condicoes={
             'ppd_positivo': True
         },
-        probability=0.40,
-        disease_id='tuberculose_pulmonar',
-        requires_all=True,
-        description='Teste PPD positivo (> 5-10mm dependendo do contexto)'
+        probabilidade=0.40,
+        id_doenca='tuberculose_pulmonar',
+        requer_todos=True,
+        descricao='Teste PPD positivo (> 5-10mm dependendo do contexto)'
     ),
     
     'R5': Rule(
         id='R5',
-        name='Exame Confirmatório',
-        conditions={
+        nome='Exame Confirmatório',
+        condicoes={
             'baciloscopia_positiva': True,
             'cultura_positiva': True
         },
-        probability=0.80,
-        disease_id='tuberculose_pulmonar',
-        requires_all=False,  # Pelo menos um
-        description='Confirmação bacteriológica: baciloscopia ou cultura positiva'
+        probabilidade=0.80,
+        id_doenca='tuberculose_pulmonar',
+        requer_todos=False,  # Pelo menos um
+        descricao='Confirmação bacteriológica: baciloscopia ou cultura positiva'
     )
 }
 
@@ -428,67 +428,67 @@ TB_RULES = {
 PNEUMONIA_RULES = {
     'R1': Rule(
         id='R1',
-        name='Sintomas Clínicos',
-        conditions={
+        nome='Sintomas Clínicos',
+        condicoes={
             'febre_alta': True,
             'tosse_produtiva': True,
             'dor_toracica': True,
             'dispneia': True,
             'mal_estar': True
         },
-        probability=0.30,
-        disease_id='pneumonia',
-        requires_all=True,
-        description='Sintomas clínicos de pneumonia: febre alta, tosse produtiva, dor torácica, dispneia e mal-estar'
+        probabilidade=0.30,
+        id_doenca='pneumonia',
+        requer_todos=True,
+        descricao='Sintomas clínicos de pneumonia: febre alta, tosse produtiva, dor torácica, dispneia e mal-estar'
     ),
     'R2': Rule(
         id='R2',
-        name='Exames de Imagem Sugestivos',
-        conditions={
+        nome='Exames de Imagem Sugestivos',
+        condicoes={
             'raio_x_consolidacao': True,
             'raio_x_infiltrado': True,
             'raio_x_broncograma': True,
             'raio_x_derrame': True
         },
-        probability=0.40,
-        disease_id='pneumonia',
-        requires_all=False,
-        description='Raio-X com consolidação alveolar, infiltrado lobar, broncograma aéreo ou derrame pleural'
+        probabilidade=0.40,
+        id_doenca='pneumonia',
+        requer_todos=False,
+        descricao='Raio-X com consolidação alveolar, infiltrado lobar, broncograma aéreo ou derrame pleural'
     ),
     'R3': Rule(
         id='R3',
-        name='Hemograma Alterado',
-        conditions={
+        nome='Hemograma Alterado',
+        condicoes={
             'leucocitose': True,
             'desvio_esquerda': True
         },
-        probability=0.40,
-        disease_id='pneumonia',
-        requires_all=True,
-        description='Hemograma com leucocitose (>10.000/mm³) e desvio à esquerda'
+        probabilidade=0.40,
+        id_doenca='pneumonia',
+        requer_todos=True,
+        descricao='Hemograma com leucocitose (>10.000/mm³) e desvio à esquerda'
     ),
     'R4': Rule(
         id='R4',
-        name='Marcadores Inflamatórios Elevados',
-        conditions={
+        nome='Marcadores Inflamatórios Elevados',
+        condicoes={
             'pcr_elevado': True,
             'procalcitonina_elevada': True
         },
-        probability=0.40,
-        disease_id='pneumonia',
-        requires_all=False,
-        description='PCR e/ou procalcitonina elevadas'
+        probabilidade=0.40,
+        id_doenca='pneumonia',
+        requer_todos=False,
+        descricao='PCR e/ou procalcitonina elevadas'
     ),
     'R5': Rule(
         id='R5',
-        name='Exame Confirmatório',
-        conditions={
+        nome='Exame Confirmatório',
+        condicoes={
             'cultura_positiva': True
         },
-        probability=0.80,
-        disease_id='pneumonia',
-        requires_all=False,
-        description='Cultura de escarro positiva para bactéria'
+        probabilidade=0.80,
+        id_doenca='pneumonia',
+        requer_todos=False,
+        descricao='Cultura de escarro positiva para bactéria'
     )
 }
 
@@ -496,63 +496,63 @@ PNEUMONIA_RULES = {
 ASMA_RULES = {
     'R1': Rule(
         id='R1',
-        name='Sintomas Clínicos',
-        conditions={
+        nome='Sintomas Clínicos',
+        condicoes={
             'dispneia_recorrente': True,
             'chiado': True,
             'tosse_seca': True,
             'desencadeantes': True
         },
-        probability=0.30,
-        disease_id='asma',
-        requires_all=True,
-        description='Sintomas clínicos de asma: dispneia recorrente, chiado, tosse seca e desencadeantes'
+        probabilidade=0.30,
+        id_doenca='asma',
+        requer_todos=True,
+        descricao='Sintomas clínicos de asma: dispneia recorrente, chiado, tosse seca e desencadeantes'
     ),
     'R2': Rule(
         id='R2',
-        name='Espirometria com Reversibilidade',
-        conditions={
+        nome='Espirometria com Reversibilidade',
+        condicoes={
             'vef1_reduzido': True,
             'reversibilidade_positiva': True
         },
-        probability=0.40,
-        disease_id='asma',
-        requires_all=True,
-        description='VEF1 reduzido com reversibilidade ≥12% após broncodilatador'
+        probabilidade=0.40,
+        id_doenca='asma',
+        requer_todos=True,
+        descricao='VEF1 reduzido com reversibilidade ≥12% após broncodilatador'
     ),
     'R3': Rule(
         id='R3',
-        name='Teste de Broncoprovocação Positivo',
-        conditions={
+        nome='Teste de Broncoprovocação Positivo',
+        condicoes={
             'broncoprovocacao_positiva': True
         },
-        probability=0.40,
-        disease_id='asma',
-        requires_all=True,
-        description='Hiperresponsividade brônquica demonstrada'
+        probabilidade=0.40,
+        id_doenca='asma',
+        requer_todos=True,
+        descricao='Hiperresponsividade brônquica demonstrada'
     ),
     'R4': Rule(
         id='R4',
-        name='FeNO Elevado',
-        conditions={
+        nome='FeNO Elevado',
+        condicoes={
             'feno_elevado': True
         },
-        probability=0.40,
-        disease_id='asma',
-        requires_all=True,
-        description='FeNO >35 ppb indicando inflamação eosinofílica'
+        probabilidade=0.40,
+        id_doenca='asma',
+        requer_todos=True,
+        descricao='FeNO >35 ppb indicando inflamação eosinofílica'
     ),
     'R5': Rule(
         id='R5',
-        name='Resposta Terapêutica',
-        conditions={
+        nome='Resposta Terapêutica',
+        condicoes={
             'resposta_bd': True,
             'resposta_corticoide': True
         },
-        probability=0.80,
-        disease_id='asma',
-        requires_all=False,
-        description='Melhora significativa com broncodilatador ou corticoide inalatório'
+        probabilidade=0.80,
+        id_doenca='asma',
+        requer_todos=False,
+        descricao='Melhora significativa com broncodilatador ou corticoide inalatório'
     )
 }
 
@@ -671,7 +671,7 @@ class EstadoSessao(Enum):
 def obter_sintoma_por_texto(text: str) -> Optional[Sintoma]:
     """Encontra um sintoma baseado no texto"""
     for symptom in TB_SYMPTOMS.values():
-        if symptom.matches(text):
+        if symptom.corresponde(text):
             return symptom
     return None
 
@@ -679,7 +679,7 @@ def obter_sintoma_por_texto(text: str) -> Optional[Sintoma]:
 def obter_exame_por_texto(text: str) -> Optional[Exame]:
     """Encontra um exame baseado no texto"""
     for exam in TB_EXAMS.values():
-        if exam.matches(text):
+        if exam.corresponde(text):
             return exam
     return None
 
@@ -696,9 +696,9 @@ def obter_todos_exames() -> List[Exame]:
 
 def obter_exames_imagem() -> List[Exame]:
     """Retorna apenas exames de imagem"""
-    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.IMAGE]
+    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.IMAGEM]
 
 
 def obter_exames_laboratorio() -> List[Exame]:
     """Retorna apenas exames laboratoriais"""
-    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.LABORATORY]
+    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.LABORATORIAL]

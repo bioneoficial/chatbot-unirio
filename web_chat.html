@@ -135,7 +135,6 @@
     </div>
 
     <script>
-        // Initialize Lucide icons
         lucide.createIcons();
 
         let messageCount = 1;
@@ -175,7 +174,6 @@
             messageCount++;
             messageCountElement.textContent = messageCount;
             
-            // Reinitialize icons for new elements
             lucide.createIcons();
         }
 
@@ -211,17 +209,14 @@
             const mensagem = messageInput.value.trim();
             if (!mensagem) return;
 
-            // Adicionar mensagem do usuário
             adicionarMensagem(mensagem, true);
             messageInput.value = '';
 
-            // Mostrar indicador de digitação
             mostrarIndicadorDigitacao();
             statusElement.textContent = 'Digitando...';
             statusElement.className = 'text-yellow-600 font-medium';
 
             try {
-                // Enviar para webhook
                 const resposta = await fetch('/webhook', {
                     method: 'POST',
                     headers: {
@@ -245,7 +240,6 @@
                     const dados = await resposta.json();
                     ocultarIndicadorDigitacao();
                     
-                    // Usar resposta real do Assistente Médico
                     adicionarMensagem(dados.mensagem || 'Resposta não recebida', false);
                     
                     statusElement.textContent = 'Conectado';
@@ -289,9 +283,6 @@
             lucide.createIcons();
         }
 
-        // Função removida - agora usamos Medical Assistant real via API
-
-        // Foco no input ao carregar
         messageInput.focus();
     </script>
 </body>

@@ -83,7 +83,7 @@ class ExtratorEntidades:
         
         # Verificar cada sintoma da ontologia
         for symptom_id, symptom in TB_SYMPTOMS.items():
-            if symptom.matches(text):
+            if symptom.corresponde(text):
                 # Caso especial: tosse com duração
                 if symptom_id == 'tosse_cronica':
                     duration_weeks = self._extract_duration(text_lower)
@@ -112,7 +112,7 @@ class ExtratorEntidades:
         
         # Verificar cada exame da ontologia
         for exam_id, exam in TB_EXAMS.items():
-            if exam.matches(text):
+            if exam.corresponde(text):
                 # Determinar resultado do exame
                 if exam.type.value == 'imagem':
                     result = self._extract_image_result(text_lower)
@@ -493,7 +493,7 @@ class ExtratorEntidades:
         
         # Extrair todos os sintomas de todas as doenças
         for symptom_id, symptom in self.all_symptoms.items():
-            if symptom.matches(text):
+            if symptom.corresponde(text):
                 # Caso especial: tosse
                 if 'tosse' in symptom_id:
                     cough_type = self._detect_cough_type(text_lower)
@@ -530,7 +530,7 @@ class ExtratorEntidades:
         
         # Extrair todos os exames de todas as doenças
         for exam_id, exam in self.all_exams.items():
-            if exam.matches(text):
+            if exam.corresponde(text):
                 if exam.type.value == 'imagem':
                     exam_result = self._extract_image_result(text_lower)
                 else:
