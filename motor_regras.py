@@ -6,7 +6,7 @@ Implementa Factory Pattern para TB, Pneumonia e Asma
 import logging
 from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple, Optional
-from ontologia import MULTI_DISEASE_SYSTEM
+from ontologia import SISTEMA_MULTI_DOENCAS
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ class BaseRulesEngine(ABC):
     
     def __init__(self, disease_id: str):
         self.id_doenca = disease_id
-        disease_config = MULTI_DISEASE_SYSTEM[disease_id]
+        disease_config = SISTEMA_MULTI_DOENCAS[disease_id]
         
         self.disease_name = disease_config['name']
         self.short_name = disease_config['short_name']
@@ -529,7 +529,7 @@ class RulesEngineFactory:
         Raises:
             ValueError: Se a doença não for suportada
         """
-        if disease_id not in MULTI_DISEASE_SYSTEM:
+        if disease_id not in SISTEMA_MULTI_DOENCAS:
             raise ValueError(f"Doença desconhecida: {disease_id}")
         
         engine_class = cls._engines.get(disease_id)

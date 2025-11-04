@@ -561,8 +561,8 @@ class AssistenteMedico:
         disease1_id, prob1 = top_2_diseases[0]
         disease2_id, prob2 = top_2_diseases[1]
         
-        disease1_name = MULTI_DISEASE_SYSTEM[disease1_id]['name']
-        disease2_name = MULTI_DISEASE_SYSTEM[disease2_id]['name']
+        disease1_name = SISTEMA_MULTI_DOENCAS[disease1_id]['name']
+        disease2_name = SISTEMA_MULTI_DOENCAS[disease2_id]['name']
         
         suggestions = {
             ('tuberculose', 'pneumonia'): (

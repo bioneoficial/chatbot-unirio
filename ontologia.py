@@ -616,7 +616,7 @@ ASMA_COMBINATIONS = {
 # ==================== ESTRUTURA MULTI-DOENÇAS ====================
 
 # Estrutura hierárquica unificada para todas as doenças
-MULTI_DISEASE_SYSTEM = {
+SISTEMA_MULTI_DOENCAS = {
     'tuberculose': {
         'name': 'Tuberculose Pulmonar',
         'short_name': 'TB',

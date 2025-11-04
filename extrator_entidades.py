@@ -7,7 +7,7 @@ import re
 import logging
 from typing import List, Dict, Optional, Tuple, Set
 from ontologia import (
-    MULTI_DISEASE_SYSTEM, 
+    SISTEMA_MULTI_DOENCAS, 
     TB_SYMPTOMS, TB_EXAMS,  # Backward compatibility
     obter_sintoma_por_texto, obter_exame_por_texto
 )
@@ -59,7 +59,7 @@ class ExtratorEntidades:
         self.todos_sintomas = {}
         self.todos_exames = {}
         
-        for disease_id, disease_data in MULTI_DISEASE_SYSTEM.items():
+        for disease_id, disease_data in SISTEMA_MULTI_DOENCAS.items():
             self.todos_sintomas.update(disease_data['symptoms'])
             self.todos_exames.update(disease_data['exams'])
         
