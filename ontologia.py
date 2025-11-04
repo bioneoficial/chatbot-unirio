@@ -346,7 +346,7 @@ ASMA_EXAMS = {
 # ==================== DOENÇAS ====================
 
 DISEASES = {
-    'tuberculose_pulmonar': Disease(
+    'tuberculose_pulmonar': Doenca(
         id='tuberculose_pulmonar',
         nome='Tuberculose Pulmonar',
         codigo_cid='A15.0',
