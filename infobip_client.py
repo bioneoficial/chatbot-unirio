@@ -83,7 +83,7 @@ class InfoBipClient:
     
     def parse_incoming_webhook(self, request_data: Dict) -> Dict:
         """
-        Parse incoming webhook from InfoBip
+        Parse incoming webhook from InfoBip (MO_OTT_CONTACT format)
         
         Args:
             request_data: Raw webhook data from InfoBip
@@ -92,34 +92,80 @@ class InfoBipClient:
             Dict with parsed message data
         """
         try:
-            # InfoBip webhook structure
+            # Log raw webhook for debugging
+            logger.info(f"🔍 Raw InfoBip webhook: {request_data}")
+            
+            # InfoBip MO_OTT_CONTACT webhook structure
             if 'results' in request_data and len(request_data['results']) > 0:
                 result = request_data['results'][0]
                 
-                # Message received webhook
-                if 'message' in result:
+                # Message received webhook (MO_OTT_CONTACT format)
+                if 'message' in result and 'from' in result and 'to' in result:
                     message = result['message']
-                    return {
-                        'from': message.get('from', ''),
-                        'body': message.get('content', {}).get('text', ''),
-                        'messageId': message.get('messageId', ''),
-                        'type': 'message'
+                    
+                    # Extract message content based on type
+                    message_text = ''
+                    if message.get('type') == 'TEXT':
+                        message_text = message.get('text', '')
+                    elif 'content' in message:
+                        message_text = message.get('content', {}).get('text', '')
+                    elif 'text' in message:
+                        message_text = message.get('text', '')
+                    
+                    parsed_data = {
+                        'from': result.get('from', ''),
+                        'body': message_text,
+                        'messageId': result.get('messageId', ''),
+                        'type': 'message',
+                        'receivedAt': result.get('receivedAt', ''),
+                        'to': result.get('to', '')
                     }
+                    
+                    logger.info(f"✅ Parsed InfoBip message: {parsed_data}")
+                    return parsed_data
                 
                 # Status update webhook
                 elif 'status' in result:
-                    return {
+                    parsed_data = {
                         'messageId': result.get('messageId', ''),
                         'status': result.get('status', {}).get('groupName', ''),
                         'error': result.get('error', {}).get('description', ''),
                         'type': 'status'
                     }
+                    
+                    logger.info(f"✅ Parsed InfoBip status: {parsed_data}")
+                    return parsed_data
             
-            logger.warning("⚠️ Unknown webhook structure from InfoBip")
+            # Try alternative structure (direct message)
+            elif 'messageId' in request_data and 'from' in request_data:
+                message_text = ''
+                if 'message' in request_data:
+                    message = request_data['message']
+                    if message.get('type') == 'TEXT':
+                        message_text = message.get('text', '')
+                    elif 'content' in message:
+                        message_text = message.get('content', {}).get('text', '')
+                    elif 'text' in message:
+                        message_text = message.get('text', '')
+                
+                parsed_data = {
+                    'from': request_data.get('from', ''),
+                    'body': message_text,
+                    'messageId': request_data.get('messageId', ''),
+                    'type': 'message',
+                    'receivedAt': request_data.get('receivedAt', ''),
+                    'to': request_data.get('to', '')
+                }
+                
+                logger.info(f"✅ Parsed InfoBip message (direct): {parsed_data}")
+                return parsed_data
+            
+            logger.warning(f"⚠️ Unknown webhook structure from InfoBip: {list(request_data.keys())}")
             return {}
             
         except Exception as e:
             logger.error(f"❌ Error parsing InfoBip webhook: {str(e)}")
+            logger.error(f"❌ Webhook data: {request_data}")
             return {}
     
     def verify_webhook(self, request_data: Dict) -> bool:

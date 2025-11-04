@@ -94,6 +94,7 @@ def test():
         'timestamp': datetime.utcnow().isoformat(),
         'endpoints': {
             'webhook': '/webhook (POST) - Recebe mensagens do InfoBip',
+            'webhook-debug': '/webhook-debug (POST) - Debug raw webhooks InfoBip',
             'status': '/status (POST) - Recebe atualizações de status',
             'test': '/test (GET) - Testa se a API está respondendo',
             'debug': '/debug (POST) - Testa processamento de mensagem',
@@ -102,6 +103,37 @@ def test():
         },
         'provider': 'InfoBip'
     })
+
+@app.route('/webhook-debug', methods=['POST'])
+def webhook_debug():
+    """Debug endpoint to capture raw InfoBip webhooks"""
+    try:
+        # Capture raw webhook data
+        raw_data = request.get_json()
+        
+        logger.info("🔍 DEBUG: Raw InfoBip webhook received")
+        logger.info(f"🔍 DEBUG: Headers: {dict(request.headers)}")
+        logger.info(f"🔍 DEBUG: Data: {raw_data}")
+        
+        # Try to parse with our client
+        if raw_data:
+            parsed = whatsapp_client.parse_incoming_webhook(raw_data)
+            logger.info(f"🔍 DEBUG: Parsed result: {parsed}")
+        
+        return jsonify({
+            'status': 'debug_received',
+            'raw_data': raw_data,
+            'parsed_data': parsed if raw_data else None,
+            'timestamp': datetime.utcnow().isoformat()
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Debug webhook error: {str(e)}", exc_info=True)
+        return jsonify({
+            'status': 'error',
+            'error': str(e),
+            'raw_data': request.get_json()
+        }), 500
 
 @app.route('/debug', methods=['POST', 'GET'])
 def debug():
