@@ -6,7 +6,7 @@ Refatorado para suportar múltiplas doenças (TB, Pneumonia, Asma)
 import re
 import logging
 from typing import List, Dict, Optional, Tuple, Set
-from ontology import (
+from ontologia import (
     MULTI_DISEASE_SYSTEM, 
     TB_SYMPTOMS, TB_EXAMS,  # Backward compatibility
     get_symptom_by_text, get_exam_by_text

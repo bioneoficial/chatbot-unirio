@@ -6,7 +6,7 @@ Implementa Factory Pattern para TB, Pneumonia e Asma
 import logging
 from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple, Optional
-from ontology import MULTI_DISEASE_SYSTEM
+from ontologia import MULTI_DISEASE_SYSTEM
 
 logger = logging.getLogger(__name__)
 

@@ -5,7 +5,7 @@ Formata mensagens com emojis e estrutura clara para WhatsApp
 
 import logging
 from typing import List, Dict, Optional
-from ontology import SessionState
+from ontologia import EstadoSessao
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +108,7 @@ class FormatadorWhatsApp:
         """Formata atualização de probabilidade"""
         return explanation
     
-    def format_case_summary(self, session_data: Dict, active_rules: List[str], 
+    def format_case_summary(self, session_data: EstadoSessao, active_rules: List[str], 
                            probability: float) -> str:
         """Formata resumo completo do caso"""
         lines = ["📄 RESUMO DO CASO\n"]

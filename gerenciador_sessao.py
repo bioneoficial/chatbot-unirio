@@ -6,7 +6,7 @@ Mantém contexto entre mensagens do médico
 import logging
 from typing import Optional, Dict, List
 from banco_dados import BancoDados
-from ontology import SessionState
+from ontologia import EstadoSessao
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +58,7 @@ class GerenciadorSessao:
         return {
             'id': session_id,
             'patient_id': None,
-            'state': SessionState.INICIO.value,
+            'state': EstadoSessao.INICIO.value,
             'case_id': None,
             'probability': None,
             'collected_data': {
@@ -67,7 +67,7 @@ class GerenciadorSessao:
             }
         }
     
-    def update_state(self, session_id: int, new_state: SessionState):
+    def update_state(self, session_id: int, new_state: EstadoSessao):
         """Atualiza o estado da sessão"""
         self.banco.update_session_state(session_id, new_state.value)
         logger.info(f"Session {session_id} -> {new_state.value}")
