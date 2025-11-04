@@ -48,13 +48,12 @@ class InfoBipClient:
             if to.startswith('whatsapp:'):
                 to = to.replace('whatsapp:', '')
             
-            # InfoBip API payload (formato correto)
+            # InfoBip API payload (formato WhatsApp text message)
             payload = {
                 "from": self.whatsapp_number,
                 "to": to,
-                "message": {
-                    "text": body,
-                    "type": "TEXT"
+                "content": {
+                    "text": body
                 },
                 "callbackData": os.getenv('BASE_URL', '') + "/status"
             }
@@ -63,7 +62,7 @@ class InfoBipClient:
             logger.debug(f"Payload: {payload}")
             
             response = self.session.post(
-                f"{self.base_url}/message",
+                f"https://{os.getenv('INFOBIP_BASE_URL')}/whatsapp/1/message/text",
                 json=payload,
                 timeout=30
             )
@@ -72,7 +71,7 @@ class InfoBipClient:
                 result = response.json()
                 logger.info(f"🔍 InfoBip API response: {result}")
                 
-                # Try different possible messageId locations
+                # Try different possible messageId locations (WhatsApp format)
                 message_id = (
                     result.get('messageId') or 
                     result.get('messages', [{}])[0].get('messageId') if result.get('messages') else

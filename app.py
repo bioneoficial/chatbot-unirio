@@ -222,7 +222,7 @@ def webhook():
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
         
-        # CRITICAL: Send response via InfoBip API
+        # Send response via InfoBip API
         try:
             logger.info(f"📤 Sending InfoBip response to {sender}")
             response_id = whatsapp_client.send_message(sender, response_text)
