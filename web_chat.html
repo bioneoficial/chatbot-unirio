@@ -144,14 +144,14 @@
         const statusElement = document.getElementById('status');
         const messageCountElement = document.getElementById('messageCount');
 
-        function addMessage(content, isUser = false) {
+        function adicionarMensagem(conteudo, usuario = false) {
             const messageDiv = document.createElement('div');
-            messageDiv.className = `flex items-start space-x-3 mb-4 ${isUser ? 'justify-end' : ''}`;
+            messageDiv.className = `flex items-start space-x-3 mb-4 ${usuario ? 'justify-end' : ''}`;
             
-            if (isUser) {
+            if (usuario) {
                 messageDiv.innerHTML = `
                     <div class="message-bubble bg-blue-500 text-white p-4 rounded-lg shadow-sm max-w-md">
-                        <p>${content}</p>
+                        <p>${conteudo}</p>
                         <div class="text-xs mt-1 opacity-75">${new Date().toLocaleTimeString('pt-BR')}</div>
                     </div>
                     <div class="bg-gray-400 p-2 rounded-full">
@@ -164,7 +164,7 @@
                         <i data-lucide="bot" class="w-4 h-4 text-white"></i>
                     </div>
                     <div class="message-bubble bg-white p-4 rounded-lg shadow-sm max-w-md">
-                        <p class="text-gray-800">${content}</p>
+                        <p class="text-gray-800">${conteudo}</p>
                         <div class="text-xs mt-1 text-gray-500">${new Date().toLocaleTimeString('pt-BR')}</div>
                     </div>
                 `;
@@ -179,9 +179,9 @@
             lucide.createIcons();
         }
 
-        function showTypingIndicator() {
+        function mostrarIndicadorDigitacao() {
             const typingDiv = document.createElement('div');
-            typingDiv.id = 'typingIndicator';
+            typingDiv.id = 'indicadorDigitacao';
             typingDiv.className = 'flex items-start space-x-3 mb-4';
             typingDiv.innerHTML = `
                 <div class="bg-blue-500 p-2 rounded-full">
@@ -200,39 +200,39 @@
             lucide.createIcons();
         }
 
-        function hideTypingIndicator() {
-            const typingIndicator = document.getElementById('typingIndicator');
-            if (typingIndicator) {
-                typingIndicator.remove();
+        function ocultarIndicadorDigitacao() {
+            const indicadorDigitacao = document.getElementById('indicadorDigitacao');
+            if (indicadorDigitacao) {
+                indicadorDigitacao.remove();
             }
         }
 
-        async function sendMessage() {
-            const message = messageInput.value.trim();
-            if (!message) return;
+        async function enviarMensagem() {
+            const mensagem = messageInput.value.trim();
+            if (!mensagem) return;
 
-            // Add user message
-            addMessage(message, true);
+            // Adicionar mensagem do usuário
+            adicionarMensagem(mensagem, true);
             messageInput.value = '';
 
-            // Show typing indicator
-            showTypingIndicator();
+            // Mostrar indicador de digitação
+            mostrarIndicadorDigitacao();
             statusElement.textContent = 'Digitando...';
             statusElement.className = 'text-yellow-600 font-medium';
 
             try {
-                // Send to webhook
-                const response = await fetch('/webhook', {
+                // Enviar para webhook
+                const resposta = await fetch('/webhook', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        results: [{
+                        resultados: [{
                             from: 'web_user',
                             to: 'chatbot',
                             message: {
-                                text: message,
+                                text: mensagem,
                                 type: 'TEXT'
                             },
                             messageId: 'web_' + Date.now(),
@@ -241,12 +241,12 @@
                     })
                 });
 
-                if (response.ok) {
-                    const data = await response.json();
-                    hideTypingIndicator();
+                if (resposta.ok) {
+                    const dados = await resposta.json();
+                    ocultarIndicadorDigitacao();
                     
-                    // Use real response from Medical Assistant
-                    addMessage(data.message || 'Resposta não recebida', false);
+                    // Usar resposta real do Assistente Médico
+                    adicionarMensagem(dados.mensagem || 'Resposta não recebida', false);
                     
                     statusElement.textContent = 'Conectado';
                     statusElement.className = 'text-green-600 font-medium';
@@ -254,19 +254,19 @@
                     throw new Error('Erro ao enviar mensagem');
                 }
             } catch (error) {
-                hideTypingIndicator();
-                addMessage('Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente.', false);
+                ocultarIndicadorDigitacao();
+                adicionarMensagem('Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente.', false);
                 statusElement.textContent = 'Erro';
                 statusElement.className = 'text-red-600 font-medium';
             }
         }
 
-        function sendQuickMessage(message) {
-            messageInput.value = message;
-            sendMessage();
+        function enviarMensagemRapida(mensagem) {
+            messageInput.value = mensagem;
+            enviarMensagem();
         }
 
-        function clearChat() {
+        function limparChat() {
             chatContainer.innerHTML = `
                 <div class="flex items-start space-x-3 mb-4">
                     <div class="bg-blue-500 p-2 rounded-full">
@@ -291,7 +291,7 @@
 
         // Função removida - agora usamos Medical Assistant real via API
 
-        // Focus input on load
+        // Foco no input ao carregar
         messageInput.focus();
     </script>
 </body>
