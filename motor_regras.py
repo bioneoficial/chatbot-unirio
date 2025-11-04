@@ -20,13 +20,13 @@ class BaseRulesEngine(ABC):
     """
     
     def __init__(self, disease_id: str):
-        self.disease_id = disease_id
+        self.id_doenca = disease_id
         disease_config = MULTI_DISEASE_SYSTEM[disease_id]
         
         self.disease_name = disease_config['name']
         self.short_name = disease_config['short_name']
         self.emoji = disease_config['emoji']
-        self.rules = disease_config['rules']
+        self.regras = disease_config['rules']
         self.special_combinations = disease_config['combinations']
     
     @abstractmethod
@@ -70,23 +70,23 @@ class BaseRulesEngine(ABC):
         # Avaliar cada regra
         if self._evaluate_rule_1(collected_data):
             active_rules.append('R1')
-            logger.info(f"[{self.disease_id}] ✅ R1 ativada: {self.rules['R1'].name}")
+            logger.info(f"[{self.id_doenca}] ✅ R1 ativada: {self.regras['R1'].name}")
         
         if self._evaluate_rule_2(collected_data):
             active_rules.append('R2')
-            logger.info(f"[{self.disease_id}] ✅ R2 ativada: {self.rules['R2'].name}")
+            logger.info(f"[{self.id_doenca}] ✅ R2 ativada: {self.regras['R2'].name}")
         
         if self._evaluate_rule_3(collected_data):
             active_rules.append('R3')
-            logger.info(f"[{self.disease_id}] ✅ R3 ativada: {self.rules['R3'].name}")
+            logger.info(f"[{self.id_doenca}] ✅ R3 ativada: {self.regras['R3'].name}")
         
         if self._evaluate_rule_4(collected_data):
             active_rules.append('R4')
-            logger.info(f"[{self.disease_id}] ✅ R4 ativada: {self.rules['R4'].name}")
+            logger.info(f"[{self.id_doenca}] ✅ R4 ativada: {self.regras['R4'].name}")
         
         if self._evaluate_rule_5(collected_data):
             active_rules.append('R5')
-            logger.info(f"[{self.disease_id}] ✅ R5 ativada: {self.rules['R5'].name}")
+            logger.info(f"[{self.id_doenca}] ✅ R5 ativada: {self.regras['R5'].name}")
         
         # Calcular probabilidade
         probability = self._calculate_probability(active_rules)
@@ -114,12 +114,12 @@ class BaseRulesEngine(ABC):
         
         for combo, probability in sorted_combos:
             if combo.issubset(active_set):
-                logger.info(f"[{self.disease_id}] 📊 Combinação especial: {combo} = {probability*100}%")
+                logger.info(f"[{self.id_doenca}] 📊 Combinação especial: {combo} = {probability*100}%")
                 return probability
         
         # Nenhuma combinação especial, usar máxima probabilidade individual
-        max_prob = max(self.rules[rule_id].probability for rule_id in active_rules)
-        logger.info(f"[{self.disease_id}] 📊 Probabilidade máxima individual: {max_prob*100}%")
+        max_prob = max(self.regras[rule_id].probability for rule_id in active_rules)
+        logger.info(f"[{self.id_doenca}] 📊 Probabilidade máxima individual: {max_prob*100}%")
         
         return max_prob
     
@@ -147,14 +147,14 @@ class BaseRulesEngine(ABC):
         
         # Listar regras ativas
         for rule_id in ['R1', 'R2', 'R3', 'R4', 'R5']:
-            if rule_id not in self.rules:
+            if rule_id not in self.regras:
                 continue
             
-            rule = self.rules[rule_id]
+            rule = self.regras[rule_id]
             if rule_id in active_rules:
-                lines.append(f"✅ {rule_id} - {rule.name}")
+                lines.append(f"✅ {rule_id} - {rule.nome}")
             else:
-                lines.append(f"⬜ {rule_id} - {rule.name} (não avaliado)")
+                lines.append(f"⬜ {rule_id} - {rule.nome} (não avaliado)")
         
         lines.append(f"\n📈 Probabilidade de {self.disease_name}: {int(probability*100)}%")
         lines.append(level)

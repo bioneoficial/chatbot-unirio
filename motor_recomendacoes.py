@@ -15,16 +15,16 @@ class Recommendation:
     def __init__(self, priority: str, category: str, description: str, 
                  reason: str, urgency: str = ""):
         self.priority = priority  # URGENTE, ALTA, COMPLEMENTAR, CONDUTA
-        self.category = category  # EXAME, CONDUTA, NOTIFICACAO
-        self.description = description
+        self.categoria = category  # EXAME, CONDUTA, NOTIFICACAO
+        self.descricao = description
         self.reason = reason
         self.urgency = urgency
     
     def to_dict(self) -> Dict:
         return {
             'priority': self.priority,
-            'category': self.category,
-            'description': self.description,
+            'category': self.categoria,
+            'description': self.descricao,
             'reason': self.reason,
             'urgency': self.urgency
         }
@@ -251,7 +251,7 @@ class MotorRecomendacoes:
         if urgent:
             lines.append("🔴 URGENTE")
             for rec in urgent:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -260,7 +260,7 @@ class MotorRecomendacoes:
         if conduct:
             lines.append("🟣 CONDUTA")
             for rec in conduct:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -269,7 +269,7 @@ class MotorRecomendacoes:
         if high:
             lines.append("🟠 ALTA PRIORIDADE")
             for rec in high:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -278,7 +278,7 @@ class MotorRecomendacoes:
         if comp:
             lines.append("🟡 COMPLEMENTAR")
             for rec in comp:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -550,7 +550,7 @@ class MotorRecomendacoesPneumonia:
         if urgent:
             lines.append("🔴 URGENTE")
             for rec in urgent:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -559,7 +559,7 @@ class MotorRecomendacoesPneumonia:
         if conduct:
             lines.append("🟣 CONDUTA")
             for rec in conduct:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -568,7 +568,7 @@ class MotorRecomendacoesPneumonia:
         if high:
             lines.append("🟠 ALTA PRIORIDADE")
             for rec in high:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -577,7 +577,7 @@ class MotorRecomendacoesPneumonia:
         if comp:
             lines.append("🟡 COMPLEMENTAR")
             for rec in comp:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -851,7 +851,7 @@ class MotorRecomendacoesAsma:
         if urgent:
             lines.append("🔴 URGENTE")
             for rec in urgent:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -860,7 +860,7 @@ class MotorRecomendacoesAsma:
         if conduct:
             lines.append("🟣 CONDUTA")
             for rec in conduct:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -869,7 +869,7 @@ class MotorRecomendacoesAsma:
         if high:
             lines.append("🟠 ALTA PRIORIDADE")
             for rec in high:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
@@ -878,7 +878,7 @@ class MotorRecomendacoesAsma:
         if comp:
             lines.append("🟡 COMPLEMENTAR")
             for rec in comp:
-                lines.append(f"• {rec.description}")
+                lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
