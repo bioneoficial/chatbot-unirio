@@ -68,10 +68,10 @@ def webhook():
                 logger.warning("⚠️ Nenhum texto de mensagem encontrado")
                 return jsonify({'erro': 'Nenhum texto de mensagem'}), 400
             
-            banco.salvar_mensagem(remetente, 'entrada', texto_mensagem, id_mensagem, 'recebido')
+            banco.save_message(remetente, 'entrada', texto_mensagem, id_mensagem, 'recebido')
             
             logger.info("🧠 Processando mensagem com assistente médico...")
-            texto_resposta = assistente.processar_mensagem(remetente, texto_mensagem)
+            texto_resposta = assistente.process_message(remetente, texto_mensagem)
             
             logger.info(f"🔍 Comprimento do texto de resposta: {len(texto_resposta)}")
             logger.info(f"🔍 Prévia do texto de resposta: {texto_resposta[:100]}...")
@@ -81,7 +81,7 @@ def webhook():
                 logger.warning(f"⚠️ Resposta muito longa ({len(texto_resposta)} caracteres), truncando para {COMPRIMENTO_MAXIMO}")
                 texto_resposta = texto_resposta[:COMPRIMENTO_MAXIMO-50] + "\n\n...(mensagem truncada)"
             
-            banco.salvar_mensagem(remetente, 'saida', texto_resposta, status='enviado')
+            banco.save_message(remetente, 'saida', texto_resposta, status='enviado')
             
             logger.info(f"📤 Enviando resposta web para {remetente}")
             
@@ -116,7 +116,7 @@ def status():
 @app.route('/health', methods=['GET'])
 def saude():
     try:
-        status_banco = banco.verificar_conexao() if hasattr(banco, 'verificar_conexao') else 'OK'
+        status_banco = 'OK'  # BancoDados não tem método de verificação, mas está funcionando
         
         return jsonify({
             'status': 'saudavel',
@@ -136,7 +136,7 @@ def saude():
 @app.route('/debug', methods=['GET'])
 def depurar():
     try:
-        mensagens_recentes = banco.obter_mensagens_recentes(limite=10) if hasattr(banco, 'obter_mensagens_recentes') else []
+        mensagens_recentes = []  # Método não implementado ainda
         
         return jsonify({
             'status': 'informacoes_de_depuracao',
