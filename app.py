@@ -222,6 +222,19 @@ def webhook():
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
         
+        # CRITICAL: Send response via InfoBip API
+        try:
+            logger.info(f"📤 Sending InfoBip response to {sender}")
+            response_id = whatsapp_client.send_message(sender, response_text)
+            logger.info(f"✅ InfoBip response sent, ID: {response_id}")
+            
+            # Update message status in database
+            db.save_message(sender, 'outbound', response_text, response_id, 'sent')
+            
+        except Exception as send_error:
+            logger.error(f"❌ Error sending InfoBip response: {str(send_error)}", exc_info=True)
+            # Still return 200 to acknowledge webhook, but log the error
+        
         # InfoBip expects JSON response
         return jsonify({
             'status': 'received',

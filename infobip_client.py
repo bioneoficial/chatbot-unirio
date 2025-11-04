@@ -48,15 +48,15 @@ class InfoBipClient:
             if to.startswith('whatsapp:'):
                 to = to.replace('whatsapp:', '')
             
-            # InfoBip API payload
+            # InfoBip API payload (formato correto)
             payload = {
                 "from": self.whatsapp_number,
                 "to": to,
-                "messageId": f"msg_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{to[-4:]}",
-                "content": {
-                    "text": body
+                "message": {
+                    "text": body,
+                    "type": "TEXT"
                 },
-                "callbackData": os.getenv('BASE_URL', '') + "/webhook/status"
+                "callbackData": os.getenv('BASE_URL', '') + "/status"
             }
             
             logger.info(f"📤 Sending InfoBip message to {to}")
@@ -70,9 +70,22 @@ class InfoBipClient:
             
             if response.status_code == 200:
                 result = response.json()
-                message_id = result.get('messageId')
-                logger.info(f"✅ InfoBip message sent successfully, ID: {message_id}")
-                return message_id
+                logger.info(f"🔍 InfoBip API response: {result}")
+                
+                # Try different possible messageId locations
+                message_id = (
+                    result.get('messageId') or 
+                    result.get('messages', [{}])[0].get('messageId') if result.get('messages') else
+                    result.get('results', [{}])[0].get('messageId') if result.get('results') else
+                    None
+                )
+                
+                if message_id:
+                    logger.info(f"✅ InfoBip message sent successfully, ID: {message_id}")
+                    return message_id
+                else:
+                    logger.warning(f"⚠️ InfoBip response missing messageId: {result}")
+                    return f"manual_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
             else:
                 logger.error(f"❌ InfoBip API error: {response.status_code} - {response.text}")
                 raise Exception(f"InfoBip API error: {response.status_code}")
