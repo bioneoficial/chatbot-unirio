@@ -83,31 +83,31 @@ class Regra:
 
 # Sintomas de Tuberculose
 TB_SYMPTOMS = {
-    'tosse_cronica': Symptom(
+    'tosse_cronica': Sintoma(
         id='tosse_cronica',
         name='Tosse crônica',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['tosse', 'tossindo', 'tussis', 'tosse seca', 'tosse produtiva'],
         description='Tosse persistente por mais de 3 semanas'
     ),
-    'febre': Symptom(
+    'febre': Sintoma(
         id='febre',
         name='Febre diária',
-        category=SymptomCategory.SYSTEMIC,
+        category=CategoriaSintoma.SYSTEMIC,
         synonyms=['febre', 'febril', 'temperatura', 'hipertermia', 'febricitante'],
         description='Febre diária, geralmente vespertina'
     ),
-    'perda_peso': Symptom(
+    'perda_peso': Sintoma(
         id='perda_peso',
         name='Perda de peso',
-        category=SymptomCategory.CONSTITUTIONAL,
+        category=CategoriaSintoma.CONSTITUTIONAL,
         synonyms=['emagrecimento', 'perda de peso', 'perda peso', 'emagreceu', 'perdeu peso', 'emagrecer', 'emagrecimento'],
         description='Emagrecimento não intencional'
     ),
-    'sudorese_noturna': Symptom(
+    'sudorese_noturna': Sintoma(
         id='sudorese_noturna',
         name='Sudorese noturna',
-        category=SymptomCategory.CONSTITUTIONAL,
+        category=CategoriaSintoma.CONSTITUTIONAL,
         synonyms=['sudorese', 'suor noturno', 'suor à noite', 'transpira muito', 'sudorese noturna', 'suor', 'suando', 'transpirando'],
         description='Transpiração excessiva durante a noite'
     )
@@ -115,18 +115,18 @@ TB_SYMPTOMS = {
 
 # Sintomas de Pneumonia
 PNEUMONIA_SYMPTOMS = {
-    'febre_alta': Symptom(
+    'febre_alta': Sintoma(
         id='febre_alta',
         name='Febre alta (≥38°C)',
-        category=SymptomCategory.SYSTEMIC,
+        category=CategoriaSintoma.SYSTEMIC,
         synonyms=['febre alta', 'febre acima de 38', 'febre 39', 'febre 40', 'febril', 
                   'febre elevada', 'temperatura alta', 'hipertermia', 'febrão', 'febre intensa'],
         description='Febre ≥38°C de início agudo'
     ),
-    'tosse_produtiva': Symptom(
+    'tosse_produtiva': Sintoma(
         id='tosse_produtiva',
         name='Tosse produtiva',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['tosse produtiva', 'tosse com catarro', 'tosse com expectoração',
                   'tosse com secreção', 'catarro', 'escarro', 'expectoração',
                   'tosse úmida', 'tosse com fleuma', 'tossindo catarro',
@@ -134,30 +134,30 @@ PNEUMONIA_SYMPTOMS = {
                   'escarro purulento', 'secreção amarelada', 'catarro espesso'],
         description='Tosse com expectoração purulenta'
     ),
-    'dor_toracica': Symptom(
+    'dor_toracica': Sintoma(
         id='dor_toracica',
         name='Dor torácica',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['dor torácica', 'dor no peito', 'dor toracica', 'dor ao respirar',
                   'dor pleurítica', 'dor ao inspirar', 'aperto no peito',
                   'pontada no peito', 'fisgada no peito', 'dor ao tossir',
                   'dor no tórax', 'dor lateral do peito'],
         description='Dor torácica tipo pleurítica'
     ),
-    'dispneia': Symptom(
+    'dispneia': Sintoma(
         id='dispneia',
         name='Falta de ar',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['dispneia', 'falta de ar', 'dispneia aos esforços',
                   'cansaço', 'canseira', 'fôlego curto', 'dificuldade para respirar',
                   'respiração difícil', 'fica sem ar', 'ofegante',
                   'ar curto', 'respiração curta', 'sem fôlego'],
         description='Dispneia de início agudo'
     ),
-    'mal_estar': Symptom(
+    'mal_estar': Sintoma(
         id='mal_estar',
         name='Mal-estar geral',
-        category=SymptomCategory.CONSTITUTIONAL,
+        category=CategoriaSintoma.CONSTITUTIONAL,
         synonyms=['mal-estar', 'mal estar', 'indisposição', 'prostração',
                   'fraqueza', 'abatido', 'derrubado', 'mole', 'sem energia',
                   'cansado', 'fadiga', 'astenia', 'indisposto', 'quebrado'],
@@ -167,38 +167,38 @@ PNEUMONIA_SYMPTOMS = {
 
 # Sintomas de Asma
 ASMA_SYMPTOMS = {
-    'dispneia_recorrente': Symptom(
+    'dispneia_recorrente': Sintoma(
         id='dispneia_recorrente',
         name='Dispneia recorrente',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['dispneia recorrente', 'crises de falta de ar', 'episódios de dispneia',
                   'falta de ar às vezes', 'crise asmática', 'crise de asma', 'falta de ar repetida'],
         description='Episódios recorrentes de falta de ar'
     ),
-    'chiado': Symptom(
+    'chiado': Sintoma(
         id='chiado',
         name='Chiado no peito (sibilos)',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['chiado', 'chiado no peito', 'sibilância', 'sibilos',
                   'sibilo', 'piado', 'chia ao respirar', 'peito chiando',
                   'apito no peito', 'miado', 'ronco no peito',
                   'chiado ao expirar', 'som de apito', 'peito piando'],
         description='Sibilância audível - MUITO ESPECÍFICO DE ASMA'
     ),
-    'tosse_seca': Symptom(
+    'tosse_seca': Sintoma(
         id='tosse_seca',
         name='Tosse seca',
-        category=SymptomCategory.RESPIRATORY,
+        category=CategoriaSintoma.RESPIRATORY,
         synonyms=['tosse seca', 'tosse sem catarro', 'tosse improdutiva',
                   'tosse irritativa', 'tosse noturna', 'tosse pela manhã',
                   'tosse ao dormir', 'tosse que acorda', 'tosse de madrugada',
                   'tosse à noite', 'tosse matinal'],
         description='Tosse seca, especialmente noturna/matinal'
     ),
-    'desencadeantes': Symptom(
+    'desencadeantes': Sintoma(
         id='desencadeantes',
         name='Desencadeantes identificados',
-        category=SymptomCategory.SYSTEMIC,
+        category=CategoriaSintoma.SYSTEMIC,
         synonyms=['após exercício', 'ao correr', 'ao fazer esporte', 'atividade física',
                   'poeira', 'pó', 'ácaro', 'mofo', 'pelo de animal',
                   'fumaça', 'cigarro', 'cheiro forte', 'perfume',
@@ -212,47 +212,47 @@ ASMA_SYMPTOMS = {
 
 TB_EXAMS = {
     # Exames de Imagem
-    'raio_x_torax': Exam(
+    'raio_x_torax': Exame(
         id='raio_x_torax',
         name='Raio-X de tórax',
-        type=ExamType.IMAGE,
+        type=TipoExame.IMAGE,
         synonyms=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
         description='Radiografia de tórax'
     ),
-    'tomografia_torax': Exam(
+    'tomografia_torax': Exame(
         id='tomografia_torax',
         name='Tomografia de tórax',
-        type=ExamType.IMAGE,
+        type=TipoExame.IMAGE,
         synonyms=['tomografia', 'tc', 'tac', 'tc tórax', 'tomografia computadorizada'],
         description='Tomografia computadorizada de tórax'
     ),
     
     # Exames Laboratoriais
-    'igra': Exam(
+    'igra': Exame(
         id='igra',
         name='IGRA',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['igra', 'quantiferon', 'interferon-gamma'],
         description='Interferon-Gamma Release Assay'
     ),
-    'ppd': Exam(
+    'ppd': Exame(
         id='ppd',
         name='PPD',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['ppd', 'tuberculina', 'mantoux', 'prova tuberculínica'],
         description='Teste cutâneo de tuberculina (PPD)'
     ),
-    'baciloscopia': Exam(
+    'baciloscopia': Exame(
         id='baciloscopia',
         name='Baciloscopia de escarro',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['baciloscopia', 'baar', 'ziehl', 'escarro', 'bacilo'],
         description='Pesquisa de BAAR no escarro'
     ),
-    'cultura_escarro': Exam(
+    'cultura_escarro': Exame(
         id='cultura_escarro',
         name='Cultura de escarro',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['cultura', 'cultura de escarro', 'cultura bk', 'cultura para bk'],
         description='Cultura para Mycobacterium tuberculosis'
     )
@@ -260,41 +260,41 @@ TB_EXAMS = {
 
 # Exames de Pneumonia
 PNEUMONIA_EXAMS = {
-    'raio_x_torax': Exam(
+    'raio_x_torax': Exame(
         id='raio_x_torax',
         name='Raio-X de tórax',
-        type=ExamType.IMAGE,
+        type=TipoExame.IMAGE,
         synonyms=['raio-x', 'rx', 'radiografia', 'rx tórax', 'raio x'],
         description='Radiografia de tórax'
     ),
-    'hemograma': Exam(
+    'hemograma': Exame(
         id='hemograma',
         name='Hemograma',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['hemograma', 'hemograma completo', 'hemo', 'exame de sangue',
                   'leucocitose', 'leucócitos', 'desvio esquerda', 'desvio à esquerda'],
         description='Hemograma com leucocitose e desvio à esquerda'
     ),
-    'pcr': Exam(
+    'pcr': Exame(
         id='pcr',
         name='PCR',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['pcr', 'proteína c reativa', 'proteina c reativa',
                   'pcr elevado', 'pcr alto', 'pcr aumentado'],
         description='Proteína C Reativa'
     ),
-    'procalcitonina': Exam(
+    'procalcitonina': Exame(
         id='procalcitonina',
         name='Procalcitonina',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['procalcitonina', 'pct', 'procalcitonina elevada',
                   'procalcitonina alta', 'procalcitonina aumentada'],
         description='Procalcitonina sérica'
     ),
-    'cultura_escarro': Exam(
+    'cultura_escarro': Exame(
         id='cultura_escarro',
         name='Cultura de escarro',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['cultura', 'cultura de escarro', 'cultura escarro',
                   'escarro cultura', 'bacterioscopia', 'pneumococo', 'streptococcus',
                   'haemophilus', 'staphylococcus', 'klebsiella'],
@@ -304,36 +304,36 @@ PNEUMONIA_EXAMS = {
 
 # Exames de Asma
 ASMA_EXAMS = {
-    'espirometria': Exam(
+    'espirometria': Exame(
         id='espirometria',
         name='Espirometria',
-        type=ExamType.CLINICAL,
+        type=TipoExame.CLINICAL,
         synonyms=['espirometria', 'prova de função pulmonar', 'pfp',
                   'teste de sopro', 'exame do pulmão', 'teste pulmonar',
                   'vef1', 'vef 1', 'reversibilidade', 'broncodilatador'],
         description='Espirometria com prova broncodilatadora'
     ),
-    'broncoprovocacao': Exam(
+    'broncoprovocacao': Exame(
         id='broncoprovocacao',
         name='Teste de broncoprovocação',
-        type=ExamType.CLINICAL,
+        type=TipoExame.CLINICAL,
         synonyms=['broncoprovocação', 'teste de metacolina',
                   'teste de exercício', 'provocação brônquica',
                   'teste de hiperresponsividade', 'metacolina'],
         description='Teste de broncoprovocação'
     ),
-    'feno': Exam(
+    'feno': Exame(
         id='feno',
         name='FeNO',
-        type=ExamType.LABORATORY,
+        type=TipoExame.LABORATORY,
         synonyms=['feno', 'óxido nítrico', 'oxido nitrico exalado',
                   'no exalado', 'feno elevado', 'feno alto'],
         description='Óxido nítrico exalado'
     ),
-    'resposta_terapeutica': Exam(
+    'resposta_terapeutica': Exame(
         id='resposta_terapeutica',
         name='Resposta terapêutica',
-        type=ExamType.CLINICAL,
+        type=TipoExame.CLINICAL,
         synonyms=['broncodilatador', 'bd', 'bombinha', 'salbutamol',
                   'melhora com bd', 'respondeu ao bd', 'aliviou com bombinha',
                   'corticoide inalatório', 'budesonida', 'fluticasona',
