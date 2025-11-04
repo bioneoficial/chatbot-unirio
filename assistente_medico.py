@@ -64,19 +64,19 @@ class AssistenteMedico:
             # 5. Processar baseado no estado atual
             current_state = SessionState(session['state'])
             
-            if current_state == SessionState.INICIO:
+            if current_state == EstadoSessao.INICIO:
                 return self._handle_inicio(session, entities, message)
             
-            elif current_state == SessionState.COLETANDO_SINTOMAS:
+            elif current_state == EstadoSessao.COLETANDO_SINTOMAS:
                 return self._handle_collecting_symptoms(session, entities, message)
             
-            elif current_state == SessionState.COLETANDO_EXAMES_IMAGEM:
+            elif current_state == EstadoSessao.COLETANDO_EXAMES_IMAGEM:
                 return self._handle_collecting_image_exams(session, entities, message)
             
-            elif current_state == SessionState.COLETANDO_EXAMES_LAB:
+            elif current_state == EstadoSessao.COLETANDO_EXAMES_LAB:
                 return self._handle_collecting_lab_exams(session, entities, message)
             
-            elif current_state == SessionState.APRESENTANDO_RESULTADO:
+            elif current_state == EstadoSessao.APRESENTANDO_RESULTADO:
                 return self._handle_presenting_result(session, entities, message)
             
             else:
@@ -135,7 +135,7 @@ class AssistenteMedico:
             confirmation = self.formatter.format_symptom_confirmation(entities['symptoms'])
             
             # Mudar para coleta de sintomas
-            self.session_manager.update_state(session['id'], SessionState.COLETANDO_SINTOMAS)
+            self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_SINTOMAS)
             
             # Verificar se todos os sintomas foram coletados
             required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
@@ -167,7 +167,7 @@ class AssistenteMedico:
                 elif has_image_exams:
                     # Tem exames de imagem mas não lab - pedir lab
                     logger.info("Has image exams, asking for lab exams")
-                    self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_LAB)
+                    self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
                     response_lines = [
                         confirmation,
                         "",
@@ -180,7 +180,7 @@ class AssistenteMedico:
                 else:
                     # Não tem exames de imagem - perguntar
                     logger.info("No image exams, asking for them")
-                    self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
+                    self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
                     response_lines = [
                         confirmation,
                         "",
@@ -226,11 +226,11 @@ class AssistenteMedico:
         # CRITICAL FIX: Processar durações específicas (ex: "2 semanas", "1 mês")
         # Se usuário informou duração mas não detectou confirmação
         elif confirmation is None and missing:
-            message_lower = message.lower()
+            mensagem_minuscula = message.lower()
             # Detectar padrões de duração curta para tosse
             if 'tosse_cronica' in missing:
                 import re
-                duration_match = re.search(r'(\d+)\s*(semana|dia|mês|mes)', message_lower)
+                duration_match = re.search(r'(\d+)\s*(semana|dia|mês|mes)', mensagem_minuscula)
                 if duration_match:
                     num = int(duration_match.group(1))
                     unit = duration_match.group(2)
@@ -293,7 +293,7 @@ class AssistenteMedico:
         response_lines.append("")
         
         # Mudar para coleta de exames de imagem
-        self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_IMAGEM)
+        self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
         response_lines.append(self.formatter.format_image_exam_question())
         
         return "\n".join(response_lines)
@@ -307,8 +307,8 @@ class AssistenteMedico:
                     self.session_manager.add_exam(session['id'], exam_id, result)
         
         # Verificar se informou "não realizou" ou similar
-        message_lower = message.lower()
-        if any(phrase in message_lower for phrase in ['não realizou', 'nao realizou', 'não fez', 'nao fez']):
+        mensagem_minuscula = message.lower()
+        if any(phrase in mensagem_minuscula for phrase in ['não realizou', 'nao realizou', 'não fez', 'nao fez']):
             # Marcar como não realizado
             self.session_manager.add_exam(session['id'], 'raio_x_torax', 'não realizado')
         
@@ -327,8 +327,8 @@ class AssistenteMedico:
                 logger.info(f"💾 Exam saved: {exam_id} = {result}")
         
         # Verificar se informou "não realizou"
-        message_lower = message.lower()
-        if any(phrase in message_lower for phrase in ['não realizou', 'nao realizou', 'não fez', 'nao fez']):
+        mensagem_minuscula = message.lower()
+        if any(phrase in mensagem_minuscula for phrase in ['não realizou', 'nao realizou', 'não fez', 'nao fez']):
             # Pode prosseguir mesmo sem exames lab
             pass
         
@@ -344,7 +344,7 @@ class AssistenteMedico:
         # Se querem continuar investigação
         if 'continuar' in message.lower() or 'mais' in message.lower():
             # Voltar para coleta de exames lab
-            self.session_manager.update_state(session['id'], SessionState.COLETANDO_EXAMES_LAB)
+            self.session_manager.update_state(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
             return self.formatter.format_lab_exam_question()
         
         # Mostrar resumo novamente
@@ -382,7 +382,7 @@ class AssistenteMedico:
             )
         
         # Mudar estado
-        self.session_manager.update_state(session_id, SessionState.COLETANDO_EXAMES_LAB)
+        self.session_manager.update_state(session_id, EstadoSessao.COLETANDO_EXAMES_LAB)
         
         # Resposta com avaliação parcial
         lines = []
@@ -417,7 +417,7 @@ class AssistenteMedico:
             )
         
         # Mudar estado
-        self.session_manager.update_state(session_id, SessionState.APRESENTANDO_RESULTADO)
+        self.session_manager.update_state(session_id, EstadoSessao.APRESENTANDO_RESULTADO)
         
         # Apresentar resultado multi-doenças
         presentation = self._present_multi_disease_results(session_id, results)

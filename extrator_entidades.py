@@ -78,7 +78,7 @@ class ExtratorEntidades:
         Returns:
             Dict com sintomas encontrados e seus valores
         """
-        text_lower = text.lower()
+        texto_minusculo = text.lower()
         found_symptoms = {}
         
         # Verificar cada sintoma da ontologia
@@ -86,7 +86,7 @@ class ExtratorEntidades:
             if symptom.corresponde(text):
                 # Caso especial: tosse com duração
                 if symptom_id == 'tosse_cronica':
-                    duration_weeks = self._extract_duration(text_lower)
+                    duration_weeks = self._extract_duration(texto_minusculo)
                     if duration_weeks is not None:
                         found_symptoms[symptom_id] = f"{duration_weeks} semanas"
                         logger.info(f"Extracted: tosse há {duration_weeks} semanas")
@@ -107,17 +107,17 @@ class ExtratorEntidades:
         Returns:
             Dict com exames encontrados e seus resultados
         """
-        text_lower = text.lower()
+        texto_minusculo = text.lower()
         found_exams = {}
         
         # Verificar cada exame da ontologia
         for exam_id, exam in TB_EXAMS.items():
             if exam.corresponde(text):
                 # Determinar resultado do exame
-                if exam.type.value == 'imagem':
-                    result = self._extract_image_result(text_lower)
+                if exam.tipo.value == 'imagem':
+                    result = self._extract_image_result(texto_minusculo)
                 else:
-                    result = self._extract_lab_result(text_lower)
+                    result = self._extract_lab_result(texto_minusculo)
                 
                 found_exams[exam_id] = result
                 logger.info(f"Extracted exam: {exam_id} = {result}")
@@ -154,35 +154,35 @@ class ExtratorEntidades:
         Extrai resultado de exame laboratorial com detalhes específicos
         MULTI-DISEASE: Cobre TODOS os exames das 3 doenças (TB, Pneumonia, Asma)
         """
-        text_lower = text.lower()
+        texto_minusculo = text.lower()
         
         # ==================== TUBERCULOSE EXAMS ====================
         
         # Baciloscopia (BAAR)
-        if 'baciloscopia' in text_lower or 'baar' in text_lower:
-            if any(term in text_lower for term in ['positiv', '+++', '++', '+', 'baar+']):
+        if 'baciloscopia' in texto_minusculo or 'baar' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['positiv', '+++', '++', '+', 'baar+']):
                 # Detectar intensidade
-                if '+++' in text_lower:
+                if '+++' in texto_minusculo:
                     return 'positivo +++'
-                elif '++' in text_lower:
+                elif '++' in texto_minusculo:
                     return 'positivo ++'
-                elif '+' in text_lower:
+                elif '+' in texto_minusculo:
                     return 'positivo +'
                 return 'positivo'
-            if any(term in text_lower for term in ['negativ', 'baar-', 'não visualizado']):
+            if any(term in texto_minusculo for term in ['negativ', 'baar-', 'não visualizado']):
                 return 'negativo'
         
         # IGRA / Quantiferon
-        if 'igra' in text_lower or 'quantiferon' in text_lower:
-            if any(term in text_lower for term in ['positiv', 'reagente', 'detectado']):
+        if 'igra' in texto_minusculo or 'quantiferon' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['positiv', 'reagente', 'detectado']):
                 return 'positivo'
-            if any(term in text_lower for term in ['negativ', 'não reagente', 'não detectado']):
+            if any(term in texto_minusculo for term in ['negativ', 'não reagente', 'não detectado']):
                 return 'negativo'
         
         # PPD / Prova Tuberculínica
-        if 'ppd' in text_lower or 'tuberculínica' in text_lower or 'tuberculinica' in text_lower or 'mantoux' in text_lower:
+        if 'ppd' in texto_minusculo or 'tuberculínica' in texto_minusculo or 'tuberculinica' in texto_minusculo or 'mantoux' in texto_minusculo:
             # Detectar valores em mm
-            mm_match = re.search(r'(\d+)\s*mm', text_lower)
+            mm_match = re.search(r'(\d+)\s*mm', texto_minusculo)
             if mm_match:
                 mm = int(mm_match.group(1))
                 if mm >= 10:
@@ -193,63 +193,63 @@ class ExtratorEntidades:
                     return f'não reator ({mm}mm)'
             
             # Termos qualitativos
-            if any(term in text_lower for term in ['positiv', 'reator', 'induração ≥']):
+            if any(term in texto_minusculo for term in ['positiv', 'reator', 'induração ≥']):
                 return 'positivo'
-            if any(term in text_lower for term in ['negativ', 'não reator', 'induração <']):
+            if any(term in texto_minusculo for term in ['negativ', 'não reator', 'induração <']):
                 return 'negativo'
         
         # ==================== PNEUMONIA EXAMS ====================
         
         # Hemograma
-        if 'hemograma' in text_lower or 'leucocit' in text_lower or 'leucogram' in text_lower:
-            if any(term in text_lower for term in ['leucocitose', 'leucócitos elevados', 'leucócitos alto', '18000', '18.000', '15000', '15.000', '20000', '20.000']):
+        if 'hemograma' in texto_minusculo or 'leucocit' in texto_minusculo or 'leucogram' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['leucocitose', 'leucócitos elevados', 'leucócitos alto', '18000', '18.000', '15000', '15.000', '20000', '20.000']):
                 return 'leucocitose'
-            if any(term in text_lower for term in ['leucopenia', 'leucócitos baixo']):
+            if any(term in texto_minusculo for term in ['leucopenia', 'leucócitos baixo']):
                 return 'leucopenia'
-            if 'desvio' in text_lower:
+            if 'desvio' in texto_minusculo:
                 return 'leucocitose com desvio à esquerda'
         
         # PCR (Proteína C Reativa)
-        if 'pcr' in text_lower or 'proteína c reativa' in text_lower:
-            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>10', '>20', '>50']):
+        if 'pcr' in texto_minusculo or 'proteína c reativa' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['elevad', 'alt', 'aumentad', '>10', '>20', '>50']):
                 return 'PCR elevada'
-            if any(term in text_lower for term in ['normal', 'negativ', '<5', '<10']):
+            if any(term in texto_minusculo for term in ['normal', 'negativ', '<5', '<10']):
                 return 'PCR normal'
         
         # Procalcitonina
-        if 'procalcitonina' in text_lower or 'pct' in text_lower:
-            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>0.5', '>1', '>2']):
+        if 'procalcitonina' in texto_minusculo or 'pct' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['elevad', 'alt', 'aumentad', '>0.5', '>1', '>2']):
                 return 'procalcitonina elevada'
-            if any(term in text_lower for term in ['normal', 'negativ', '<0.5']):
+            if any(term in texto_minusculo for term in ['normal', 'negativ', '<0.5']):
                 return 'procalcitonina normal'
         
         # Cultura de escarro (Pneumonia)
-        if 'cultura' in text_lower and 'escarro' in text_lower:
+        if 'cultura' in texto_minusculo and 'escarro' in texto_minusculo:
             # Detectar bactérias específicas
             bacteria_found = []
-            if any(b in text_lower for b in ['streptococcus', 'pneumococo', 's. pneumoniae']):
+            if any(b in texto_minusculo for b in ['streptococcus', 'pneumococo', 's. pneumoniae']):
                 bacteria_found.append('S. pneumoniae')
-            if any(b in text_lower for b in ['haemophilus', 'h. influenzae']):
+            if any(b in texto_minusculo for b in ['haemophilus', 'h. influenzae']):
                 bacteria_found.append('H. influenzae')
-            if any(b in text_lower for b in ['staphylococcus', 's. aureus']):
+            if any(b in texto_minusculo for b in ['staphylococcus', 's. aureus']):
                 bacteria_found.append('S. aureus')
-            if any(b in text_lower for b in ['klebsiella']):
+            if any(b in texto_minusculo for b in ['klebsiella']):
                 bacteria_found.append('Klebsiella')
             
             if bacteria_found:
                 return f'positiva ({", ".join(bacteria_found)})'
             
-            if any(term in text_lower for term in ['positiv', 'crescimento', 'isolado']):
+            if any(term in texto_minusculo for term in ['positiv', 'crescimento', 'isolado']):
                 return 'positiva'
-            if any(term in text_lower for term in ['negativ', 'sem crescimento']):
+            if any(term in texto_minusculo for term in ['negativ', 'sem crescimento']):
                 return 'negativa'
         
         # ==================== ASMA EXAMS ====================
         
         # Espirometria
-        if 'espirometria' in text_lower:
-            has_vef1_reduzido = any(term in text_lower for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído', 'obstrução'])
-            has_reversibilidade = any(term in text_lower for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
+        if 'espirometria' in texto_minusculo:
+            has_vef1_reduzido = any(term in texto_minusculo for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído', 'obstrução'])
+            has_reversibilidade = any(term in texto_minusculo for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
             
             if has_vef1_reduzido and has_reversibilidade:
                 return 'VEF1 reduzido com reversibilidade'
@@ -257,20 +257,20 @@ class ExtratorEntidades:
                 return 'reversibilidade positiva'
             elif has_vef1_reduzido:
                 return 'VEF1 reduzido'
-            elif 'normal' in text_lower:
+            elif 'normal' in texto_minusculo:
                 return 'normal'
         
         # Broncoprovocação
-        if 'broncoprovoca' in text_lower or 'teste de bronco' in text_lower:
-            if any(term in text_lower for term in ['positiv', 'hiperresponsividade', 'queda do vef1', 'broncoconstrição']):
+        if 'broncoprovoca' in texto_minusculo or 'teste de bronco' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['positiv', 'hiperresponsividade', 'queda do vef1', 'broncoconstrição']):
                 return 'positivo (hiperresponsividade)'
-            if any(term in text_lower for term in ['negativ', 'sem hiperresponsividade', 'normal']):
+            if any(term in texto_minusculo for term in ['negativ', 'sem hiperresponsividade', 'normal']):
                 return 'negativo'
         
         # FeNO (Fração Exalada de Óxido Nítrico)
-        if 'feno' in text_lower or 'óxido nítrico' in text_lower or 'oxido nitrico' in text_lower:
+        if 'feno' in texto_minusculo or 'óxido nítrico' in texto_minusculo or 'oxido nitrico' in texto_minusculo:
             # Detectar valores
-            ppb_match = re.search(r'(\d+)\s*ppb', text_lower)
+            ppb_match = re.search(r'(\d+)\s*ppb', texto_minusculo)
             if ppb_match:
                 ppb = int(ppb_match.group(1))
                 if ppb > 50:
@@ -280,28 +280,28 @@ class ExtratorEntidades:
                 else:
                     return f'normal ({ppb} ppb)'
             
-            if any(term in text_lower for term in ['elevad', 'alt', '>35', '>50']):
+            if any(term in texto_minusculo for term in ['elevad', 'alt', '>35', '>50']):
                 return 'elevado'
-            if any(term in text_lower for term in ['normal', '<25', '<35']):
+            if any(term in texto_minusculo for term in ['normal', '<25', '<35']):
                 return 'normal'
         
         # Resposta Terapêutica
-        if 'resposta' in text_lower and any(t in text_lower for t in ['terapêutica', 'terapeutica', 'tratamento', 'medicação', 'medicacao']):
-            if any(term in text_lower for term in ['melhor', 'boa', 'positiva', 'controlou', 'aliviou']):
+        if 'resposta' in texto_minusculo and any(t in texto_minusculo for t in ['terapêutica', 'terapeutica', 'tratamento', 'medicação', 'medicacao']):
+            if any(term in texto_minusculo for term in ['melhor', 'boa', 'positiva', 'controlou', 'aliviou']):
                 # Detectar qual medicação
-                if any(m in text_lower for m in ['broncodilatador', 'bd', 'salbutamol', 'fenoterol']):
+                if any(m in texto_minusculo for m in ['broncodilatador', 'bd', 'salbutamol', 'fenoterol']):
                     return 'melhora com broncodilatador'
-                if any(m in text_lower for m in ['corticoide', 'budesonida', 'fluticasona']):
+                if any(m in texto_minusculo for m in ['corticoide', 'budesonida', 'fluticasona']):
                     return 'melhora com corticoide'
                 return 'resposta positiva'
-            if any(term in text_lower for term in ['sem melhora', 'não melhorou', 'refratário', 'refrataria']):
+            if any(term in texto_minusculo for term in ['sem melhora', 'não melhorou', 'refratário', 'refrataria']):
                 return 'sem resposta'
         
         # IgE Total (Asma)
-        if 'ige' in text_lower and 'total' in text_lower:
-            if any(term in text_lower for term in ['elevad', 'alt', 'aumentad', '>100', '>200']):
+        if 'ige' in texto_minusculo and 'total' in texto_minusculo:
+            if any(term in texto_minusculo for term in ['elevad', 'alt', 'aumentad', '>100', '>200']):
                 return 'IgE elevado'
-            if any(term in text_lower for term in ['normal', '<100']):
+            if any(term in texto_minusculo for term in ['normal', '<100']):
                 return 'IgE normal'
         
         # ==================== GENERIC PATTERNS ====================
@@ -345,7 +345,7 @@ class ExtratorEntidades:
         Returns:
             True (sim), False (não), ou None (inconclusivo)
         """
-        text_lower = text.lower().strip()
+        texto_minusculo = text.lower().strip()
         
         # Padrões afirmativos
         yes_patterns = [
@@ -371,11 +371,11 @@ class ExtratorEntidades:
         ]
         
         for pattern in yes_patterns:
-            if re.search(pattern, text_lower):
+            if re.search(pattern, texto_minusculo):
                 return True
         
         for pattern in no_patterns:
-            if re.search(pattern, text_lower):
+            if re.search(pattern, texto_minusculo):
                 return False
         
         return None
@@ -387,7 +387,7 @@ class ExtratorEntidades:
         Returns:
             Nome do comando ou None
         """
-        text_lower = text.lower().strip()
+        texto_minusculo = text.lower().strip()
         
         commands = {
             'novo_caso': [r'novo.?caso', r'novo.?paciente', r'iniciar', r'começa'],
@@ -400,7 +400,7 @@ class ExtratorEntidades:
         
         for command, patterns in commands.items():
             for pattern in patterns:
-                if re.search(pattern, text_lower):
+                if re.search(pattern, texto_minusculo):
                     return command
         
         return None
@@ -444,7 +444,7 @@ class ExtratorEntidades:
     
     def is_greeting(self, text: str) -> bool:
         """Verifica se é uma mensagem de saudação"""
-        text_lower = text.lower().strip()
+        texto_minusculo = text.lower().strip()
         greetings = [
             r'^oi$', r'^olá$', r'^ola$', r'^hey$', r'^opa$',
             r'^bom.?dia', r'^boa.?tarde', r'^boa.?noite',
@@ -452,7 +452,7 @@ class ExtratorEntidades:
         ]
         
         for greeting in greetings:
-            if re.search(greeting, text_lower):
+            if re.search(greeting, texto_minusculo):
                 return True
         return False
     
@@ -479,7 +479,7 @@ class ExtratorEntidades:
                 'patient_id': None
             }
         """
-        text_lower = text.lower()
+        texto_minusculo = text.lower()
         result = {
             'symptoms': {},
             'exams': {},
@@ -496,7 +496,7 @@ class ExtratorEntidades:
             if symptom.corresponde(text):
                 # Caso especial: tosse
                 if 'tosse' in symptom_id:
-                    cough_type = self._detect_cough_type(text_lower)
+                    cough_type = self._detect_cough_type(texto_minusculo)
                     result['cough_type'] = cough_type
                     
                     if cough_type == 'ambiguous':
@@ -508,7 +508,7 @@ class ExtratorEntidades:
                     elif cough_type == 'produtiva':
                         result['symptoms']['tosse_produtiva'] = 'presente'
                     elif cough_type == 'cronica':
-                        duration_weeks = self._extract_duration(text_lower)
+                        duration_weeks = self._extract_duration(texto_minusculo)
                         if duration_weeks:
                             result['symptoms']['tosse_cronica'] = f"{duration_weeks} semanas"
                         else:
@@ -520,7 +520,7 @@ class ExtratorEntidades:
                     # Outros sintomas
                     if symptom_id == 'febre' or symptom_id == 'febre_alta':
                         # Verificar intensidade da febre
-                        if any(term in text_lower for term in ['alta', '38', '39', '40', 'febrão']):
+                        if any(term in texto_minusculo for term in ['alta', '38', '39', '40', 'febrão']):
                             result['symptoms']['febre_alta'] = 'presente'
                         result['symptoms']['febre'] = 'presente'
                     else:
@@ -531,10 +531,10 @@ class ExtratorEntidades:
         # Extrair todos os exames de todas as doenças
         for exam_id, exam in self.all_exams.items():
             if exam.corresponde(text):
-                if exam.type.value == 'imagem':
-                    exam_result = self._extract_image_result(text_lower)
+                if exam.tipo.value == 'imagem':
+                    exam_result = self._extract_image_result(texto_minusculo)
                 else:
-                    exam_result = self._extract_lab_result(text_lower)
+                    exam_result = self._extract_lab_result(texto_minusculo)
                 
                 result['exams'][exam_id] = exam_result
                 logger.info(f"[Multi-Disease] Extracted exam: {exam_id} = {exam_result}")
