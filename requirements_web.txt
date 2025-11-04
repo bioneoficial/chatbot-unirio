@@ -9,4 +9,4 @@ SQLAlchemy==2.0.21
 # Adicione aqui quaisquer dependências do medical_assistant.py
 
 # Logging e utilitários
-requests==2.31.0  # Mantido para possíveis futuras integrações
+requests==2.32.4  # Mantido para possíveis futuras integrações
