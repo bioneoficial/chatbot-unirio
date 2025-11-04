@@ -56,7 +56,7 @@ class AssistenteMedico:
             
             # 3. Verificar se é saudação
             if self.extrator_entidades.is_saudacao(message):
-                return self.formatador_whatsapp.formatar_greeting()
+                return self.formatador_whatsapp.formatar_saudacao()
             
             # 4. Obter ou criar sessão
             session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
@@ -80,21 +80,21 @@ class AssistenteMedico:
                 return self._handle_presenting_result(session, entities, message)
             
             else:
-                return self.formatador_whatsapp.formatar_error_message("invalid_state")
+                return self.formatador_whatsapp.formatar_mensagem_erro("invalid_state")
         
         except Exception as e:
             logger.error(f"Error processing message: {str(e)}", exc_info=True)
-            return self.formatador_whatsapp.formatar_error_message("generic")
+            return self.formatador_whatsapp.formatar_mensagem_erro("generic")
     
     def _handle_command(self, phone_number: str, command: str) -> str:
         """Processa comandos especiais"""
         if command == 'novo_caso':
             # Criar nova sessão (forçar)
             self.banco.create_session(phone_number)
-            return self.formatador_whatsapp.formatar_new_case_prompt()
+            return self.formatador_whatsapp.formatar_prompt_novo_caso()
         
         elif command == 'ajuda':
-            return self.formatador_whatsapp.formatar_help_menu()
+            return self.formatador_whatsapp.formatar_menu_ajuda()
         
         elif command == 'regras':
             # Multi-disease rules info
@@ -111,9 +111,9 @@ class AssistenteMedico:
         elif command == 'cancelar':
             session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
             self.gerenciador_sessao.complete_session(session['id'])
-            return self.formatador_whatsapp.formatar_cancel_confirmation()
+            return self.formatador_whatsapp.formatar_confirmacao_cancelamento()
         
-        return self.formatador_whatsapp.formatar_error_message("invalid_input")
+        return self.formatador_whatsapp.formatar_mensagem_erro("invalid_input")
     
     def _handle_inicio(self, session: Dict, entities: Dict, message: str) -> str:
         """Estado INICIO - Aguardando informações iniciais"""
@@ -132,7 +132,7 @@ class AssistenteMedico:
                     self.gerenciador_sessao.adicionar_exame(session['id'], exam_id, result)
             
             # Confirmar sintomas coletados
-            confirmation = self.formatador_whatsapp.formatar_symptom_confirmation(entities['symptoms'])
+            confirmation = self.formatador_whatsapp.formatar_confirmacao_sintomas(entities['symptoms'])
             
             # Mudar para coleta de sintomas
             self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_SINTOMAS)
@@ -173,7 +173,7 @@ class AssistenteMedico:
                         "",
                         explanation,
                         "",
-                        self.formatador_whatsapp.formatar_lab_exam_question()
+                        self.formatador_whatsapp.formatar_pergunta_exame_laboratorio()
                     ]
                     return "\n".join(response_lines)
                     
@@ -186,7 +186,7 @@ class AssistenteMedico:
                         "",
                         explanation,
                         "",
-                        self.formatador_whatsapp.formatar_image_exam_question()
+                        self.formatador_whatsapp.formatar_pergunta_exame_imagem()
                     ]
                     return "\n".join(response_lines)
             else:
@@ -198,7 +198,7 @@ class AssistenteMedico:
             logger.info(f"Patient ID: {entities['patient_id']}")
         
         # Não entendeu - pedir informação
-        return self.formatador_whatsapp.formatar_new_case_prompt()
+        return self.formatador_whatsapp.formatar_prompt_novo_caso()
     
     def _handle_collecting_symptoms(self, session: Dict, entities: Dict, message: str) -> str:
         """Estado COLETANDO_SINTOMAS - Coletando sintomas clínicos"""
@@ -294,7 +294,7 @@ class AssistenteMedico:
         
         # Mudar para coleta de exames de imagem
         self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_IMAGEM)
-        response_lines.append(self.formatador_whatsapp.formatar_image_exam_question())
+        response_lines.append(self.formatador_whatsapp.formatar_pergunta_exame_imagem())
         
         return "\n".join(response_lines)
     
@@ -345,7 +345,7 @@ class AssistenteMedico:
         if 'continuar' in message.lower() or 'mais' in message.lower():
             # Voltar para coleta de exames lab
             self.gerenciador_sessao.atualizar_estado(session['id'], EstadoSessao.COLETANDO_EXAMES_LAB)
-            return self.formatador_whatsapp.formatar_lab_exam_question()
+            return self.formatador_whatsapp.formatar_pergunta_exame_laboratorio()
         
         # Mostrar resumo novamente
         return self._generate_final_summary(session)
@@ -362,7 +362,7 @@ class AssistenteMedico:
     
     def _ask_specific_symptom(self, symptom_id: str, is_first: bool = False) -> str:
         """Pergunta sobre um sintoma específico"""
-        return self.formatador_whatsapp.formatar_symptom_question(symptom_id, is_first)
+        return self.formatador_whatsapp.formatar_pergunta_sintoma(symptom_id, is_first)
     
     def _transition_to_lab_exams(self, session_id: int) -> str:
         """Transição para coleta de exames laboratoriais"""
@@ -395,7 +395,7 @@ class AssistenteMedico:
             lines.append("🟡 SUSPEITA MODERADA")
         
         lines.append("")
-        lines.append(self.formatador_whatsapp.formatar_lab_exam_question())
+        lines.append(self.formatador_whatsapp.formatar_pergunta_exame_laboratorio())
         
         return "\n".join(lines)
     
@@ -429,7 +429,7 @@ class AssistenteMedico:
         collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
         active_rules, probability, _ = self.motor_regras.evaluate_all_rules(collected_data)
         
-        return self.formatador_whatsapp.formatar_case_summary(session, active_rules, probability)
+        return self.formatador_whatsapp.formatar_resumo_caso(session, active_rules, probability)
     
     def _generate_final_summary(self, session: Dict) -> str:
         """Gera resumo final do caso"""
@@ -450,7 +450,7 @@ class AssistenteMedico:
         elif phone_number:
             session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
         else:
-            return self.formatador_whatsapp.formatar_error_message("no_session")
+            return self.formatador_whatsapp.formatar_mensagem_erro("no_session")
         
         # Obter probabilidade final
         case = self.banco.get_case_by_session(session['id'])
@@ -460,7 +460,7 @@ class AssistenteMedico:
         # Completar sessão
         self.gerenciador_sessao.complete_session(session['id'])
         
-        return self.formatador_whatsapp.formatar_save_confirmation(case_id, probability)
+        return self.formatador_whatsapp.formatar_confirmacao_salvamento(case_id, probability)
     
     # ==================== MULTI-DISEASE SUPPORT ====================
     
