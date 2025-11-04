@@ -6,7 +6,7 @@ import json
 
 logger = logging.getLogger(__name__)
 
-class Database:
+class BancoDados:
     def __init__(self, db_name: str = 'chatbot.db'):
         self.db_name = db_name
         self.init_database()

@@ -5,7 +5,7 @@ Mantém contexto entre mensagens do médico
 
 import logging
 from typing import Optional, Dict, List
-from database import Database
+from banco_dados import BancoDados
 from ontology import SessionState
 
 logger = logging.getLogger(__name__)
@@ -14,8 +14,8 @@ logger = logging.getLogger(__name__)
 class SessionManager:
     """Gerencia sessões de diagnóstico com médicos"""
     
-    def __init__(self, database: Database):
-        self.db = database
+    def __init__(self, banco: BancoDados):
+        self.banco = banco
     
     def get_or_create_session(self, phone_number: str) -> Dict:
         """
@@ -25,21 +25,21 @@ class SessionManager:
             Dict com: id, patient_id, state, case_id, collected_data
         """
         # Tentar obter sessão ativa
-        session = self.db.get_active_session(phone_number)
+        session = self.banco.get_active_session(phone_number)
         
         if session:
             logger.info(f"Retrieved active session {session['id']} for {phone_number}")
             
             # Carregar caso clínico associado
-            case = self.db.get_case_by_session(session['id'])
+            case = self.banco.get_case_by_session(session['id'])
             
             if case:
                 session['case_id'] = case['id']
                 session['probability'] = case['probability']
                 
                 # Carregar dados coletados
-                symptoms = self.db.get_symptoms(case['id'])
-                exams = self.db.get_exams(case['id'])
+                symptoms = self.banco.get_symptoms(case['id'])
+                exams = self.banco.get_exams(case['id'])
                 
                 session['collected_data'] = {
                     'symptoms': {s['symptom_type']: s['value'] for s in symptoms},
@@ -53,7 +53,7 @@ class SessionManager:
         
         # Criar nova sessão
         logger.info(f"Creating new session for {phone_number}")
-        session_id = self.db.create_session(phone_number)
+        session_id = self.banco.create_session(phone_number)
         
         return {
             'id': session_id,
@@ -69,7 +69,7 @@ class SessionManager:
     
     def update_state(self, session_id: int, new_state: SessionState):
         """Atualiza o estado da sessão"""
-        self.db.update_session_state(session_id, new_state.value)
+        self.banco.update_session_state(session_id, new_state.value)
         logger.info(f"Session {session_id} -> {new_state.value}")
     
     def ensure_case_exists(self, session_id: int, patient_id: Optional[str] = None) -> int:
@@ -79,25 +79,25 @@ class SessionManager:
         Returns:
             case_id
         """
-        case = self.db.get_case_by_session(session_id)
+        case = self.banco.get_case_by_session(session_id)
         
         if case:
             return case['id']
         
         # Criar novo caso
-        case_id = self.db.create_clinical_case(session_id, patient_id)
+        case_id = self.banco.create_clinical_case(session_id, patient_id)
         logger.info(f"Created clinical case {case_id} for session {session_id}")
         return case_id
     
     def add_symptom(self, session_id: int, symptom_type: str, value: str):
         """Adiciona um sintoma ao caso"""
         case_id = self.ensure_case_exists(session_id)
-        self.db.add_symptom(case_id, symptom_type, value)
+        self.banco.add_symptom(case_id, symptom_type, value)
     
     def add_exam(self, session_id: int, exam_type: str, result: str):
         """Adiciona um exame ao caso"""
         case_id = self.ensure_case_exists(session_id)
-        self.db.add_exam(case_id, exam_type, result)
+        self.banco.add_exam(case_id, exam_type, result)
     
     def get_collected_data(self, session_id: int) -> Dict:
         """
@@ -106,13 +106,13 @@ class SessionManager:
         Returns:
             Dict com symptoms e exams
         """
-        case = self.db.get_case_by_session(session_id)
+        case = self.banco.get_case_by_session(session_id)
         
         if not case:
             return {'symptoms': {}, 'exams': {}}
         
-        symptoms = self.db.get_symptoms(case['id'])
-        exams = self.db.get_exams(case['id'])
+        symptoms = self.banco.get_symptoms(case['id'])
+        exams = self.banco.get_exams(case['id'])
         
         return {
             'symptoms': {s['symptom_type']: s['value'] for s in symptoms},
@@ -121,23 +121,23 @@ class SessionManager:
     
     def update_probability(self, session_id: int, probability: float):
         """Atualiza a probabilidade do diagnóstico"""
-        case = self.db.get_case_by_session(session_id)
+        case = self.banco.get_case_by_session(session_id)
         if case:
-            self.db.update_case_probability(case['id'], probability)
+            self.banco.update_case_probability(case['id'], probability)
     
     def log_decision(self, session_id: int, active_rules: List[str], 
                     probability: float, recommendation: Optional[str] = None):
         """Registra uma decisão diagnóstica"""
-        case = self.db.get_case_by_session(session_id)
+        case = self.banco.get_case_by_session(session_id)
         if case:
-            self.db.log_decision(case['id'], active_rules, probability, recommendation)
+            self.banco.log_decision(case['id'], active_rules, probability, recommendation)
     
     def complete_session(self, session_id: int):
         """Finaliza a sessão e o caso"""
-        case = self.db.get_case_by_session(session_id)
+        case = self.banco.get_case_by_session(session_id)
         if case:
-            self.db.complete_case(case['id'])
-        self.db.complete_session(session_id)
+            self.banco.complete_case(case['id'])
+        self.banco.complete_session(session_id)
         logger.info(f"Session {session_id} completed")
     
     def has_symptom(self, session_id: int, symptom_type: str) -> bool:
@@ -157,8 +157,8 @@ class SessionManager:
     
     def get_session_summary(self, session_id: int) -> Dict:
         """Retorna um resumo completo da sessão"""
-        session = self.db.get_active_session(phone_number=None)  # Buscar por ID
-        case = self.db.get_case_by_session(session_id)
+        session = self.banco.get_active_session(phone_number=None)  # Buscar por ID
+        case = self.banco.get_case_by_session(session_id)
         data = self.get_collected_data(session_id)
         
         return {
