@@ -2,12 +2,11 @@ import os
 import logging
 from datetime import datetime
 from flask import Flask, request, jsonify, Response
-from twilio.twiml.messaging_response import MessagingResponse
-from twilio.rest import Client
 from dotenv import load_dotenv
 from functools import wraps
 from database import Database
 from medical_assistant import MedicalAssistant
+from infobip_client import InfoBipClient
 
 # Configure logging
 logging.basicConfig(
@@ -23,18 +22,20 @@ logger = logging.getLogger(__name__)
 # Load environment variables
 load_dotenv()
 
-# Validate required environment variables
+# Validate required InfoBip environment variables
 REQUIRED_ENV_VARS = [
-    'TWILIO_ACCOUNT_SID',
-    'TWILIO_AUTH_TOKEN',
-    'TWILIO_WHATSAPP_NUMBER'
+    'INFOBIP_API_KEY',
+    'INFOBIP_BASE_URL',
+    'INFOBIP_WHATSAPP_NUMBER'
 ]
 
 missing_vars = [var for var in REQUIRED_ENV_VARS if not os.getenv(var)]
 if missing_vars:
-    error_msg = f"Missing required environment variables: {', '.join(missing_vars)}"
+    error_msg = f"Missing required InfoBip environment variables: {', '.join(missing_vars)}"
     logger.error(error_msg)
     raise EnvironmentError(error_msg)
+
+logger.info("🚀 Using InfoBip WhatsApp provider")
 
 app = Flask(__name__)
 
@@ -54,21 +55,22 @@ except Exception as e:
     logger.error(f"Failed to initialize Medical Assistant: {str(e)}")
     raise
 
-# Initialize Twilio client
+# Initialize InfoBip WhatsApp client
 try:
-    twilio_client = Client(os.getenv('TWILIO_ACCOUNT_SID'), os.getenv('TWILIO_AUTH_TOKEN'))
-    logger.info("Successfully initialized Twilio client")
+    whatsapp_client = InfoBipClient()
+    logger.info("Successfully initialized InfoBip client")
 except Exception as e:
-    logger.error(f"Failed to initialize Twilio client: {str(e)}")
+    logger.error(f"Failed to initialize InfoBip client: {str(e)}")
     raise
 
-def twilio_webhook(f):
-    """Decorator to handle Twilio webhook requests"""
+def webhook_auth(f):
+    """Decorator to handle InfoBip webhook authentication"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Verify the request is from Twilio (basic validation)
-        # In production, you should verify the request signature
-        # https://www.twilio.com/docs/usage/webhooks/webhooks-security
+        # Basic InfoBip webhook validation
+        if not whatsapp_client.verify_webhook(request.get_json() or {}):
+            logger.warning("⚠️ Invalid InfoBip webhook structure")
+            return jsonify({'error': 'Invalid webhook'}), 400
         return f(*args, **kwargs)
     return decorated_function
 
@@ -91,18 +93,19 @@ def test():
         'message': 'API está funcionando corretamente!',
         'timestamp': datetime.utcnow().isoformat(),
         'endpoints': {
-            'webhook': '/webhook (POST) - Recebe mensagens do Twilio',
-            'status': '/status (POST) - Recebe atualizações de status do Twilio',
+            'webhook': '/webhook (POST) - Recebe mensagens do InfoBip',
+            'status': '/status (POST) - Recebe atualizações de status',
             'test': '/test (GET) - Testa se a API está respondendo',
             'debug': '/debug (POST) - Testa processamento de mensagem',
             'history': '/history/<phone_number> (GET) - Histórico de conversas',
             'status-log': '/status-log (GET) - Log de status das mensagens'
-        }
+        },
+        'provider': 'InfoBip'
     })
 
 @app.route('/debug', methods=['POST', 'GET'])
 def debug():
-    """Debug endpoint to test message processing without Twilio"""
+    """Debug endpoint to test message processing without InfoBip"""
     try:
         if request.method == 'GET':
             # Test with default message
@@ -141,16 +144,24 @@ def debug():
         }), 500
 
 @app.route('/webhook', methods=['POST'])
-@twilio_webhook
+@webhook_auth
 def webhook():
-    """Handle incoming WhatsApp messages"""
+    """Handle incoming InfoBip WhatsApp messages"""
     try:
-        incoming_msg = request.values.get('Body', '').strip()
-        sender = request.values.get('From', '')
-        message_sid = request.values.get('MessageSid', '')
+        # Parse InfoBip webhook
+        webhook_data = request.get_json()
+        parsed_data = whatsapp_client.parse_incoming_webhook(webhook_data)
         
-        logger.info(f"📩 Received message from {sender}: {incoming_msg[:100]}")
-        logger.info(f"Message SID: {message_sid}")
+        if parsed_data.get('type') != 'message':
+            logger.info(f"📊 Received non-message webhook: {parsed_data.get('type', 'unknown')}")
+            return jsonify({'status': 'received'}), 200
+        
+        incoming_msg = parsed_data.get('body', '').strip()
+        sender = parsed_data.get('from', '')
+        message_sid = parsed_data.get('messageId', '')
+        
+        logger.info(f"📩 InfoBip message from {sender}: {incoming_msg[:100]}")
+        logger.info(f"Message ID: {message_sid}")
         
         if not incoming_msg:
             return Response("No message body", status=400)
@@ -170,7 +181,7 @@ def webhook():
             logger.error("❌ Medical Assistant returned empty response!")
             response_text = "Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente."
         
-        # WhatsApp/Twilio has 1600 character limit
+        # WhatsApp has character limit
         MAX_LENGTH = 1600
         if len(response_text) > MAX_LENGTH:
             logger.warning(f"⚠️ Response too long ({len(response_text)} chars), truncating to {MAX_LENGTH}")
@@ -179,46 +190,39 @@ def webhook():
         # Save outgoing message to database
         db.save_message(sender, 'outbound', response_text, status='sent')
         
-        # Create TwiML response
-        try:
-            resp = MessagingResponse()
-            resp.message(response_text)
-            twiml_str = str(resp)
-            
-            logger.info(f"🔍 TwiML length: {len(twiml_str)} chars")
-            logger.info(f"🔍 TwiML response (first 300): {twiml_str[:300]}")
-            logger.info(f"✅ Response sent to {sender}")
-            
-            return twiml_str, 200, {'Content-Type': 'text/xml'}
-            
-        except Exception as twiml_error:
-            logger.error(f"❌ Error creating TwiML: {str(twiml_error)}", exc_info=True)
-            # Fallback to simple response
-            simple_resp = MessagingResponse()
-            simple_resp.message("Erro ao processar resposta. Tente novamente.")
-            return str(simple_resp), 200, {'Content-Type': 'text/xml'}
+        # InfoBip expects JSON response
+        return jsonify({
+            'status': 'received',
+            'message': 'Message processed successfully'
+        }), 200
         
     except Exception as e:
         logger.error(f"❌ Error processing webhook: {str(e)}", exc_info=True)
         return jsonify({'error': 'Internal server error'}), 500
 
 @app.route('/status', methods=['POST'])
-@twilio_webhook
+@webhook_auth
 def status_callback():
-    """Handle Twilio message status callbacks"""
+    """Handle InfoBip message status callbacks"""
     try:
-        message_sid = request.values.get('MessageSid', '')
-        message_status = request.values.get('MessageStatus', '')
-        error_code = request.values.get('ErrorCode', None)
-        error_message = request.values.get('ErrorMessage', None)
-        to = request.values.get('To', '')
+        # Parse InfoBip status webhook
+        webhook_data = request.get_json()
+        parsed_data = whatsapp_client.parse_incoming_webhook(webhook_data)
         
-        logger.info(f"📊 Status update for {message_sid}: {message_status}")
-        if error_code:
-            logger.error(f"❌ Error {error_code}: {error_message}")
+        if parsed_data.get('type') != 'status':
+            logger.info(f"📊 Received non-status webhook: {parsed_data.get('type', 'unknown')}")
+            return jsonify({'status': 'received'}), 200
+        
+        message_sid = parsed_data.get('messageId', '')
+        message_status = parsed_data.get('status', '')
+        error_message = parsed_data.get('error', '')
+        
+        logger.info(f"📊 InfoBip status update for {message_sid}: {message_status}")
+        if error_message:
+            logger.error(f"❌ InfoBip Error: {error_message}")
         
         # Save status update to database
-        db.save_message_status(message_sid, message_status, error_code, error_message)
+        db.save_message_status(message_sid, message_status, None, error_message)
         
         return jsonify({
             'status': 'received',
@@ -287,30 +291,27 @@ def get_status_log():
 
 def send_whatsapp_message(to: str, body: str) -> str:
     """
-    Send a WhatsApp message using Twilio
+    Send a WhatsApp message using InfoBip
     
     Args:
         to: Recipient's phone number (format: '5511999999999')
         body: Message content
         
     Returns:
-        str: Message SID if successful
+        str: Message ID if successful
     """
     try:
-        message = twilio_client.messages.create(
-            from_=f"whatsapp:{os.getenv('TWILIO_WHATSAPP_NUMBER')}",
-            body=body,
-            to=f'whatsapp:{to}',
-            status_callback=f"{os.getenv('BASE_URL', '')}/status"
-        )
-        logger.info(f"Message sent to {to}, SID: {message.sid}")
+        # Send via InfoBip
+        message_id = whatsapp_client.send_message(to, body)
+        logger.info(f"InfoBip message sent to {to}, ID: {message_id}")
         
         # Save to database
-        db.save_message(to, 'outbound', body, message.sid, 'sent')
+        db.save_message(to, 'outbound', body, message_id, 'sent')
         
-        return message.sid
+        return message_id
+        
     except Exception as e:
-        logger.error(f"Error sending WhatsApp message: {str(e)}")
+        logger.error(f"Error sending InfoBip WhatsApp message: {str(e)}")
         raise
 
 if __name__ == '__main__':
