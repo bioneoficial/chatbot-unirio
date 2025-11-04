@@ -666,8 +666,8 @@ class AvaliadorMultiDoencas:
 
 # ==================== BACKWARD COMPATIBILITY ====================
 
-# Mantém classe RulesEngine original para compatibilidade
-class RulesEngine(TBRulesEngine):
+# Mantém classe MotorRegras original para compatibilidade
+class MotorRegras(TBRulesEngine):
     """
     Classe de compatibilidade - delega para TBRulesEngine
     Mantém código existente funcionando sem modificações
