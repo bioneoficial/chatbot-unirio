@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 class FormatadorWhatsApp:
     """Formata mensagens para interface do WhatsApp"""
     
-    def format_greeting(self) -> str:
+    def formatar_saudacao(self) -> str:
         """Mensagem de boas-vindas"""
         return (
             "Olá, Dr(a)! 👨‍⚕️\n\n"
@@ -24,7 +24,7 @@ class FormatadorWhatsApp:
             "• Digite REGRAS para ver critérios diagnósticos"
         )
     
-    def format_new_case_prompt(self) -> str:
+    def formatar_prompt_novo_caso(self) -> str:
         """Solicita informações sobre novo caso"""
         return (
             "📋 NOVO CASO\n\n"
@@ -33,7 +33,7 @@ class FormatadorWhatsApp:
             "digite o ID do paciente (opcional)."
         )
     
-    def format_symptom_question(self, symptom_name: str, is_first: bool = False) -> str:
+    def formatar_pergunta_sintoma(self, symptom_name: str, is_first: bool = False) -> str:
         """Pergunta sobre um sintoma específico"""
         messages = {
             'tosse_cronica': "O paciente apresenta tosse há mais de 3 semanas?\n\nResponda: Sim, Não, ou informe a duração",
@@ -49,7 +49,7 @@ class FormatadorWhatsApp:
         else:
             return question
     
-    def format_symptom_confirmation(self, symptoms_collected: Dict) -> str:
+    def formatar_confirmacao_sintomas(self, symptoms_collected: Dict) -> str:
         """Confirma sintomas coletados"""
         lines = ["✅ Sintomas registrados:\n"]
         
@@ -69,7 +69,7 @@ class FormatadorWhatsApp:
         
         return "\n".join(lines)
     
-    def format_image_exam_question(self) -> str:
+    def formatar_pergunta_exame_imagem(self) -> str:
         """Pergunta sobre exames de imagem"""
         return (
             "🔬 EXAMES DE IMAGEM\n\n"
@@ -82,7 +82,7 @@ class FormatadorWhatsApp:
             "Ou responda: Não realizou"
         )
     
-    def format_lab_exam_question(self) -> str:
+    def formatar_pergunta_exame_laboratorio(self) -> str:
         """
         Pergunta sobre exames laboratoriais
         MULTI-DISEASE: Aceita QUALQUER exame das 3 doenças
@@ -102,13 +102,13 @@ class FormatadorWhatsApp:
             "Ou responda: Não realizou"
         )
     
-    def format_probability_update(self, active_rules: List[str], 
+    def formatar_atualizacao_probabilidade(self, active_rules: List[str], 
                                   probability: float,
                                   explanation: str) -> str:
         """Formata atualização de probabilidade"""
         return explanation
     
-    def format_case_summary(self, session_data: EstadoSessao, active_rules: List[str], 
+    def formatar_resumo_caso(self, session_data: EstadoSessao, active_rules: List[str], 
                            probability: float) -> str:
         """Formata resumo completo do caso"""
         lines = ["📄 RESUMO DO CASO\n"]
@@ -152,7 +152,7 @@ class FormatadorWhatsApp:
         
         return "\n".join(lines)
     
-    def format_save_confirmation(self, case_id: int, probability: float) -> str:
+    def formatar_confirmacao_salvamento(self, case_id: int, probability: float) -> str:
         """Confirmação de caso salvo"""
         # Proteger contra probability None
         prob_text = f"{int(probability*100)}%" if probability is not None else "N/A"
@@ -165,7 +165,7 @@ class FormatadorWhatsApp:
             f"Digite NOVO para avaliar outro paciente."
         )
     
-    def format_help_menu(self) -> str:
+    def formatar_menu_ajuda(self) -> str:
         """Menu de ajuda com comandos"""
         return (
             "📱 COMANDOS DISPONÍVEIS\n\n"
@@ -179,18 +179,18 @@ class FormatadorWhatsApp:
             "descrevendo os sintomas e exames do paciente."
         )
     
-    def format_rules_info(self, rules_text: str) -> str:
+    def formatar_info_regras(self, rules_text: str) -> str:
         """Formata informações sobre as regras"""
         return rules_text
     
-    def format_cancel_confirmation(self) -> str:
+    def formatar_confirmacao_cancelamento(self) -> str:
         """Confirmação de cancelamento"""
         return (
             "❌ Avaliação cancelada.\n\n"
             "Digite NOVO para iniciar outra avaliação."
         )
     
-    def format_error_message(self, error_type: str = "generic") -> str:
+    def formatar_mensagem_erro(self, error_type: str = "generic") -> str:
         """Mensagens de erro"""
         messages = {
             "generic": "Desculpe, ocorreu um erro. Por favor, tente novamente.",
@@ -199,11 +199,11 @@ class FormatadorWhatsApp:
         }
         return messages.get(error_type, messages["generic"])
     
-    def format_thinking_message(self) -> str:
+    def formatar_mensagem_pensando(self) -> str:
         """Mensagem enquanto processa"""
         return "⏳ Analisando..."
     
-    def format_continuation_prompt(self, next_step: str) -> str:
+    def formatar_prompt_continuacao(self, next_step: str) -> str:
         """Pergunta sobre continuar"""
         prompts = {
             "more_symptoms": "Há outros sintomas que gostaria de informar?",

@@ -20,7 +20,7 @@ class ExtratorEntidades:
     
     def __init__(self):
         # Padrões para identificar duração de tosse
-        self.duration_patterns = [
+        self.padroes_duracao = [
             r'(\d+)\s*(semana|semanas)',
             r'(\d+)\s*(mês|meses|mes)',
             r'(\d+)\s*(dia|dias)',
@@ -29,7 +29,7 @@ class ExtratorEntidades:
         ]
         
         # Padrões para resultados positivos/negativos
-        self.positive_patterns = [
+        self.padroes_positivos = [
             r'positiv',
             r'\+',
             r'reagente',
@@ -37,7 +37,7 @@ class ExtratorEntidades:
             r'presente',
         ]
         
-        self.negative_patterns = [
+        self.padroes_negativos = [
             r'negativ',
             r'\-',
             r'não.?reagente',
@@ -46,7 +46,7 @@ class ExtratorEntidades:
         ]
         
         # Padrões para achados radiológicos
-        self.image_findings = {
+        self.achados_imagem = {
             'condensacao': [r'condensação', r'condensacao', r'infiltrad', r'opacidade'],
             'derrame': [r'derrame.*pleural', r'efusão.*pleural'],
             'cavitacao': [r'cavitação', r'cavitacao', r'caverna'],
@@ -56,22 +56,22 @@ class ExtratorEntidades:
         }
         
         # Agregador de todos os sintomas/exames de todas as doenças
-        self.all_symptoms = {}
-        self.all_exams = {}
+        self.todos_sintomas = {}
+        self.todos_exames = {}
         
         for disease_id, disease_data in MULTI_DISEASE_SYSTEM.items():
-            self.all_symptoms.update(disease_data['symptoms'])
-            self.all_exams.update(disease_data['exams'])
+            self.todos_sintomas.update(disease_data['symptoms'])
+            self.todos_exames.update(disease_data['exams'])
         
         # Padrões específicos de tipos de tosse para diagnóstico diferencial
-        self.cough_types = {
+        self.tipos_tosse = {
             'seca': [r'tosse seca', r'tosse sem catarro', r'tosse improdutiva', r'tosse irritativa'],
             'produtiva': [r'tosse produtiva', r'tosse com catarro', r'tosse com expectoração', 
                          r'catarro', r'escarro', r'expectoração', r'catarro amarelo', r'catarro verde'],
             'cronica': [r'tosse.*(\d+)\s*(semana|mes)', r'tosse crônica', r'tosse persistente', r'tosse há']
         }
     
-    def extract_symptoms(self, text: str) -> Dict[str, str]:
+    def extrair_sintomas(self, text: str) -> Dict[str, str]:
         """
         Extrai sintomas do texto
         
@@ -86,7 +86,7 @@ class ExtratorEntidades:
             if symptom.corresponde(text):
                 # Caso especial: tosse com duração
                 if symptom_id == 'tosse_cronica':
-                    duration_weeks = self._extract_duration(texto_minusculo)
+                    duration_weeks = self._extrair_duracao(texto_minusculo)
                     if duration_weeks is not None:
                         found_symptoms[symptom_id] = f"{duration_weeks} semanas"
                         logger.info(f"Extracted: tosse há {duration_weeks} semanas")
@@ -100,7 +100,7 @@ class ExtratorEntidades:
         
         return found_symptoms
     
-    def extract_exams(self, text: str) -> Dict[str, str]:
+    def extrair_exames(self, text: str) -> Dict[str, str]:
         """
         Extrai exames e seus resultados do texto
         
@@ -115,23 +115,23 @@ class ExtratorEntidades:
             if exam.corresponde(text):
                 # Determinar resultado do exame
                 if exam.tipo.value == 'imagem':
-                    result = self._extract_image_result(texto_minusculo)
+                    result = self._extrair_resultado_imagem(texto_minusculo)
                 else:
-                    result = self._extract_lab_result(texto_minusculo)
+                    result = self._extrair_resultado_laboratorio(texto_minusculo)
                 
                 found_exams[exam_id] = result
                 logger.info(f"Extracted exam: {exam_id} = {result}")
         
         return found_exams
     
-    def _extract_duration(self, text: str) -> Optional[int]:
+    def _extrair_duracao(self, text: str) -> Optional[int]:
         """
         Extrai duração em semanas da tosse
         
         Returns:
             Duração em semanas ou None
         """
-        for pattern in self.duration_patterns:
+        for pattern in self.padroes_duracao:
             match = re.search(pattern, text)
             if match:
                 number = int(match.group(1))
@@ -149,7 +149,7 @@ class ExtratorEntidades:
         
         return None
     
-    def _extract_lab_result(self, text: str) -> str:
+    def _extrair_resultado_laboratorio(self, text: str) -> str:
         """
         Extrai resultado de exame laboratorial com detalhes específicos
         MULTI-DISEASE: Cobre TODOS os exames das 3 doenças (TB, Pneumonia, Asma)
@@ -307,25 +307,25 @@ class ExtratorEntidades:
         # ==================== GENERIC PATTERNS ====================
         
         # Verificar padrões positivos genéricos
-        for pattern in self.positive_patterns:
+        for pattern in self.padroes_positivos:
             if re.search(pattern, text):
                 return 'positivo'
         
         # Verificar padrões negativos genéricos
-        for pattern in self.negative_patterns:
+        for pattern in self.padroes_negativos:
             if re.search(pattern, text):
                 return 'negativo'
         
         # Padrão: se menciona o exame sem resultado específico
         return 'realizado'
     
-    def _extract_image_result(self, text: str) -> str:
+    def _extrair_resultado_imagem(self, text: str) -> str:
         """
         Extrai achados de exame de imagem
         """
         findings = []
         
-        for finding_type, patterns in self.image_findings.items():
+        for finding_type, patterns in self.achados_imagem.items():
             for pattern in patterns:
                 if re.search(pattern, text):
                     findings.append(finding_type)
@@ -338,7 +338,7 @@ class ExtratorEntidades:
         else:
             return 'realizado'
     
-    def extract_confirmation(self, text: str) -> Optional[bool]:
+    def extrair_confirmacao(self, text: str) -> Optional[bool]:
         """
         Identifica confirmação (sim/não) em mensagens
         
@@ -380,7 +380,7 @@ class ExtratorEntidades:
         
         return None
     
-    def extract_command(self, text: str) -> Optional[str]:
+    def extrair_comando(self, text: str) -> Optional[str]:
         """
         Identifica comandos especiais do médico
         
@@ -405,7 +405,7 @@ class ExtratorEntidades:
         
         return None
     
-    def extract_patient_id(self, text: str) -> Optional[str]:
+    def extrair_id_paciente(self, text: str) -> Optional[str]:
         """
         Extrai ID de paciente da mensagem
         
@@ -427,7 +427,7 @@ class ExtratorEntidades:
         
         return None
     
-    def extract_all(self, text: str) -> Dict:
+    def extrair_tudo(self, text: str) -> Dict:
         """
         Extrai todas as entidades possíveis do texto
         
@@ -442,7 +442,7 @@ class ExtratorEntidades:
             'patient_id': self.extract_patient_id(text)
         }
     
-    def is_greeting(self, text: str) -> bool:
+    def is_saudacao(self, text: str) -> bool:
         """Verifica se é uma mensagem de saudação"""
         texto_minusculo = text.lower().strip()
         greetings = [
@@ -492,7 +492,7 @@ class ExtratorEntidades:
         }
         
         # Extrair todos os sintomas de todas as doenças
-        for symptom_id, symptom in self.all_symptoms.items():
+        for symptom_id, symptom in self.todos_sintomas.items():
             if symptom.corresponde(text):
                 # Caso especial: tosse
                 if 'tosse' in symptom_id:
@@ -508,7 +508,7 @@ class ExtratorEntidades:
                     elif cough_type == 'produtiva':
                         result['symptoms']['tosse_produtiva'] = 'presente'
                     elif cough_type == 'cronica':
-                        duration_weeks = self._extract_duration(texto_minusculo)
+                        duration_weeks = self._extrair_duracao(texto_minusculo)
                         if duration_weeks:
                             result['symptoms']['tosse_cronica'] = f"{duration_weeks} semanas"
                         else:
@@ -529,12 +529,12 @@ class ExtratorEntidades:
                 logger.info(f"[Multi-Disease] Extracted symptom: {symptom_id}")
         
         # Extrair todos os exames de todas as doenças
-        for exam_id, exam in self.all_exams.items():
+        for exam_id, exam in self.todos_exames.items():
             if exam.corresponde(text):
                 if exam.tipo.value == 'imagem':
-                    exam_result = self._extract_image_result(texto_minusculo)
+                    exam_result = self._extrair_resultado_imagem(texto_minusculo)
                 else:
-                    exam_result = self._extract_lab_result(texto_minusculo)
+                    exam_result = self._extrair_resultado_laboratorio(texto_minusculo)
                 
                 result['exams'][exam_id] = exam_result
                 logger.info(f"[Multi-Disease] Extracted exam: {exam_id} = {exam_result}")
@@ -553,7 +553,7 @@ class ExtratorEntidades:
         """
         detected_types = []
         
-        for cough_type, patterns in self.cough_types.items():
+        for cough_type, patterns in self.tipos_tosse.items():
             for pattern in patterns:
                 if re.search(pattern, text):
                     detected_types.append(cough_type)

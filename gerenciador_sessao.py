@@ -17,7 +17,7 @@ class GerenciadorSessao:
     def __init__(self, banco: BancoDados):
         self.banco = banco
     
-    def get_or_create_session(self, phone_number: str) -> Dict:
+    def obter_ou_criar_sessao(self, phone_number: str) -> Dict:
         """
         Obtém sessão ativa ou cria nova
         
@@ -67,12 +67,12 @@ class GerenciadorSessao:
             }
         }
     
-    def update_state(self, session_id: int, new_state: EstadoSessao):
+    def atualizar_estado(self, session_id: int, new_state: EstadoSessao):
         """Atualiza o estado da sessão"""
         self.banco.update_session_state(session_id, new_state.value)
         logger.info(f"Session {session_id} -> {new_state.value}")
     
-    def ensure_case_exists(self, session_id: int, patient_id: Optional[str] = None) -> int:
+    def garantir_caso_existe(self, session_id: int, patient_id: Optional[str] = None) -> int:
         """
         Garante que existe um caso clínico para a sessão
         
@@ -89,17 +89,17 @@ class GerenciadorSessao:
         logger.info(f"Created clinical case {case_id} for session {session_id}")
         return case_id
     
-    def add_symptom(self, session_id: int, symptom_type: str, value: str):
+    def adicionar_sintoma(self, session_id: int, symptom_type: str, value: str):
         """Adiciona um sintoma ao caso"""
-        case_id = self.ensure_case_exists(session_id)
+        case_id = self.garantir_caso_existe(session_id)
         self.banco.add_symptom(case_id, symptom_type, value)
     
-    def add_exam(self, session_id: int, exam_type: str, result: str):
+    def adicionar_exame(self, session_id: int, exam_type: str, result: str):
         """Adiciona um exame ao caso"""
-        case_id = self.ensure_case_exists(session_id)
+        case_id = self.garantir_caso_existe(session_id)
         self.banco.add_exam(case_id, exam_type, result)
     
-    def get_collected_data(self, session_id: int) -> Dict:
+    def obter_dados_coletados(self, session_id: int) -> Dict:
         """
         Obtém todos os dados coletados da sessão
         
@@ -142,24 +142,24 @@ class GerenciadorSessao:
     
     def has_symptom(self, session_id: int, symptom_type: str) -> bool:
         """Verifica se um sintoma já foi coletado"""
-        data = self.get_collected_data(session_id)
+        data = self.obter_dados_coletados(session_id)
         return symptom_type in data['symptoms']
     
     def has_exam(self, session_id: int, exam_type: str) -> bool:
         """Verifica se um exame já foi coletado"""
-        data = self.get_collected_data(session_id)
+        data = self.obter_dados_coletados(session_id)
         return exam_type in data['exams']
     
     def get_missing_symptoms(self, session_id: int, required_symptoms: List[str]) -> List[str]:
         """Retorna sintomas que ainda faltam coletar"""
-        data = self.get_collected_data(session_id)
+        data = self.obter_dados_coletados(session_id)
         return [s for s in required_symptoms if s not in data['symptoms']]
     
     def get_session_summary(self, session_id: int) -> Dict:
         """Retorna um resumo completo da sessão"""
         session = self.banco.get_active_session(phone_number=None)  # Buscar por ID
         case = self.banco.get_case_by_session(session_id)
-        data = self.get_collected_data(session_id)
+        data = self.obter_dados_coletados(session_id)
         
         return {
             'session_id': session_id,
