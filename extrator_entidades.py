@@ -9,7 +9,7 @@ from typing import List, Dict, Optional, Tuple, Set
 from ontologia import (
     MULTI_DISEASE_SYSTEM, 
     TB_SYMPTOMS, TB_EXAMS,  # Backward compatibility
-    get_symptom_by_text, get_exam_by_text
+    obter_sintoma_por_texto, obter_exame_por_texto
 )
 
 logger = logging.getLogger(__name__)

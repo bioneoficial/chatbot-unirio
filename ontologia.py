@@ -8,14 +8,14 @@ from dataclasses import dataclass
 from enum import Enum
 
 
-class SymptomCategory(Enum):
+class CategoriaSintoma(Enum):
     """Categorias de sintomas"""
     RESPIRATORY = "respiratorio"
     SYSTEMIC = "sistemico"
     CONSTITUTIONAL = "constitucional"
 
 
-class ExamType(Enum):
+class TipoExame(Enum):
     """Tipos de exames"""
     IMAGE = "imagem"
     LABORATORY = "laboratorial"
@@ -23,11 +23,11 @@ class ExamType(Enum):
 
 
 @dataclass
-class Symptom:
+class Sintoma:
     """Definição de um sintoma"""
     id: str
     name: str
-    category: SymptomCategory
+    category: CategoriaSintoma
     synonyms: List[str]
     description: str = ""
     
@@ -41,11 +41,11 @@ class Symptom:
 
 
 @dataclass
-class Exam:
+class Exame:
     """Definição de um exame"""
     id: str
     name: str
-    type: ExamType
+    type: TipoExame
     synonyms: List[str]
     description: str = ""
     
@@ -59,7 +59,7 @@ class Exam:
 
 
 @dataclass
-class Disease:
+class Doenca:
     """Definição de uma doença"""
     id: str
     name: str
@@ -68,7 +68,7 @@ class Disease:
 
 
 @dataclass
-class Rule:
+class Regra:
     """Definição de uma regra de diagnóstico"""
     id: str
     name: str
@@ -668,7 +668,7 @@ class EstadoSessao(Enum):
 
 # ==================== FUNÇÕES AUXILIARES ====================
 
-def get_symptom_by_text(text: str) -> Optional[Symptom]:
+def obter_sintoma_por_texto(text: str) -> Optional[Sintoma]:
     """Encontra um sintoma baseado no texto"""
     for symptom in TB_SYMPTOMS.values():
         if symptom.matches(text):
@@ -676,7 +676,7 @@ def get_symptom_by_text(text: str) -> Optional[Symptom]:
     return None
 
 
-def get_exam_by_text(text: str) -> Optional[Exam]:
+def obter_exame_por_texto(text: str) -> Optional[Exame]:
     """Encontra um exame baseado no texto"""
     for exam in TB_EXAMS.values():
         if exam.matches(text):
@@ -684,21 +684,21 @@ def get_exam_by_text(text: str) -> Optional[Exam]:
     return None
 
 
-def get_all_symptoms() -> List[Symptom]:
+def obter_todos_sintomas() -> List[Sintoma]:
     """Retorna lista de todos os sintomas"""
     return list(TB_SYMPTOMS.values())
 
 
-def get_all_exams() -> List[Exam]:
+def obter_todos_exames() -> List[Exame]:
     """Retorna lista de todos os exames"""
     return list(TB_EXAMS.values())
 
 
-def get_image_exams() -> List[Exam]:
+def obter_exames_imagem() -> List[Exame]:
     """Retorna apenas exames de imagem"""
-    return [exam for exam in TB_EXAMS.values() if exam.type == ExamType.IMAGE]
+    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.IMAGE]
 
 
-def get_lab_exams() -> List[Exam]:
+def obter_exames_laboratorio() -> List[Exame]:
     """Retorna apenas exames laboratoriais"""
-    return [exam for exam in TB_EXAMS.values() if exam.type == ExamType.LABORATORY]
+    return [exam for exam in TB_EXAMS.values() if exam.type == TipoExame.LABORATORY]
