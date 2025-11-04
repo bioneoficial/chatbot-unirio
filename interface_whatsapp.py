@@ -218,7 +218,7 @@ class FormatadorWhatsApp:
         from datetime import datetime
         return datetime.now().strftime("%d/%m/%Y %H:%M")
     
-    def format_not_understood(self, suggestion: str = "") -> str:
+    def formatar_nao_entendido(self, suggestion: str = "") -> str:
         """Mensagem quando não entende a entrada"""
         msg = "🤔 Desculpe, não entendi completamente.\n\n"
         if suggestion:

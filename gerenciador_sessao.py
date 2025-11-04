@@ -119,20 +119,20 @@ class GerenciadorSessao:
             'exams': {e['exam_type']: e['result'] for e in exams}
         }
     
-    def update_probability(self, session_id: int, probability: float):
+    def atualizar_probabilidade(self, session_id: int, probability: float):
         """Atualiza a probabilidade do diagnóstico"""
         case = self.banco.get_case_by_session(session_id)
         if case:
             self.banco.update_case_probability(case['id'], probability)
     
-    def log_decision(self, session_id: int, active_rules: List[str], 
+    def registrar_decisao(self, session_id: int, active_rules: List[str], 
                     probability: float, recommendation: Optional[str] = None):
         """Registra uma decisão diagnóstica"""
         case = self.banco.get_case_by_session(session_id)
         if case:
             self.banco.log_decision(case['id'], active_rules, probability, recommendation)
     
-    def complete_session(self, session_id: int):
+    def finalizar_sessao(self, session_id: int):
         """Finaliza a sessão e o caso"""
         case = self.banco.get_case_by_session(session_id)
         if case:
@@ -140,22 +140,22 @@ class GerenciadorSessao:
         self.banco.complete_session(session_id)
         logger.info(f"Session {session_id} completed")
     
-    def has_symptom(self, session_id: int, symptom_type: str) -> bool:
+    def tem_sintoma(self, session_id: int, symptom_type: str) -> bool:
         """Verifica se um sintoma já foi coletado"""
         data = self.obter_dados_coletados(session_id)
         return symptom_type in data['symptoms']
     
-    def has_exam(self, session_id: int, exam_type: str) -> bool:
+    def tem_exame(self, session_id: int, exam_type: str) -> bool:
         """Verifica se um exame já foi coletado"""
         data = self.obter_dados_coletados(session_id)
         return exam_type in data['exams']
     
-    def get_missing_symptoms(self, session_id: int, required_symptoms: List[str]) -> List[str]:
+    def obter_sintomas_faltantes(self, session_id: int, required_symptoms: List[str]) -> List[str]:
         """Retorna sintomas que ainda faltam coletar"""
         data = self.obter_dados_coletados(session_id)
         return [s for s in required_symptoms if s not in data['symptoms']]
     
-    def get_session_summary(self, session_id: int) -> Dict:
+    def obter_resumo_sessao(self, session_id: int) -> Dict:
         """Retorna um resumo completo da sessão"""
         session = self.banco.get_active_session(phone_number=None)  # Buscar por ID
         case = self.banco.get_case_by_session(session_id)

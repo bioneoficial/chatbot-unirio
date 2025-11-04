@@ -54,7 +54,7 @@ class BaseRulesEngine(ABC):
         """Regra 5 - Exame Confirmatório (80%)"""
         pass
     
-    def evaluate_all_rules(self, collected_data: Dict) -> Tuple[List[str], float, str]:
+    def avaliar_todas_regras(self, collected_data: Dict) -> Tuple[List[str], float, str]:
         """
         Avalia todas as regras e retorna regras ativas, probabilidade e explicação
         MÉTODO COMUM PARA TODAS AS DOENÇAS
@@ -65,38 +65,38 @@ class BaseRulesEngine(ABC):
         Returns:
             (active_rules, probability, explanation)
         """
-        active_rules = []
+        regras_ativas = []
         
         # Avaliar cada regra
         if self._evaluate_rule_1(collected_data):
-            active_rules.append('R1')
+            regras_ativas.append('R1')
             logger.info(f"[{self.id_doenca}] ✅ R1 ativada: {self.regras['R1'].name}")
         
         if self._evaluate_rule_2(collected_data):
-            active_rules.append('R2')
+            regras_ativas.append('R2')
             logger.info(f"[{self.id_doenca}] ✅ R2 ativada: {self.regras['R2'].name}")
         
         if self._evaluate_rule_3(collected_data):
-            active_rules.append('R3')
+            regras_ativas.append('R3')
             logger.info(f"[{self.id_doenca}] ✅ R3 ativada: {self.regras['R3'].name}")
         
         if self._evaluate_rule_4(collected_data):
-            active_rules.append('R4')
+            regras_ativas.append('R4')
             logger.info(f"[{self.id_doenca}] ✅ R4 ativada: {self.regras['R4'].name}")
         
         if self._evaluate_rule_5(collected_data):
-            active_rules.append('R5')
+            regras_ativas.append('R5')
             logger.info(f"[{self.id_doenca}] ✅ R5 ativada: {self.regras['R5'].name}")
         
         # Calcular probabilidade
-        probability = self._calculate_probability(active_rules)
+        probability = self._calcular_probabilidade(regras_ativas)
         
         # Gerar explicação
-        explanation = self._generate_explanation(active_rules, probability)
+        explanation = self._gerar_explicacao(regras_ativas, probability)
         
-        return active_rules, probability, explanation
+        return regras_ativas, probability, explanation
     
-    def _calculate_probability(self, active_rules: List[str]) -> float:
+    def _calcular_probabilidade(self, active_rules: List[str]) -> float:
         """
         Calcula probabilidade baseado em regras ativas
         MÉTODO COMUM - usa combinações especiais ou máximo individual
@@ -105,25 +105,25 @@ class BaseRulesEngine(ABC):
             return 0.0
         
         # Verificar combinações especiais (ordenadas por maior probabilidade)
-        active_set = frozenset(active_rules)
-        sorted_combos = sorted(
+        conjunto_ativo = frozenset(active_rules)
+        combos_ordenados = sorted(
             self.special_combinations.items(),
             key=lambda x: x[1],
             reverse=True
         )
         
-        for combo, probability in sorted_combos:
-            if combo.issubset(active_set):
+        for combo, probability in combos_ordenados:
+            if combo.issubset(conjunto_ativo):
                 logger.info(f"[{self.id_doenca}] 📊 Combinação especial: {combo} = {probability*100}%")
                 return probability
         
         # Nenhuma combinação especial, usar máxima probabilidade individual
-        max_prob = max(self.regras[rule_id].probability for rule_id in active_rules)
-        logger.info(f"[{self.id_doenca}] 📊 Probabilidade máxima individual: {max_prob*100}%")
+        prob_maxima = max(self.regras[rule_id].probability for rule_id in active_rules)
+        logger.info(f"[{self.id_doenca}] 📊 Probabilidade máxima individual: {prob_maxima*100}%")
         
-        return max_prob
+        return prob_maxima
     
-    def _generate_explanation(self, active_rules: List[str], probability: float) -> str:
+    def _gerar_explicacao(self, active_rules: List[str], probability: float) -> str:
         """
         Gera explicação textual do resultado
         MÉTODO COMUM
@@ -133,15 +133,15 @@ class BaseRulesEngine(ABC):
         
         # Determinar nível de suspeita
         if probability >= 0.95:
-            level = "⚠️ DIAGNÓSTICO ALTAMENTE PROVÁVEL"
+            nivel = "⚠️ DIAGNÓSTICO ALTAMENTE PROVÁVEL"
         elif probability >= 0.70:
-            level = "⚠️ ALTA SUSPEITA CLÍNICA"
+            nivel = "⚠️ ALTA SUSPEITA CLÍNICA"
         elif probability >= 0.40:
-            level = "🟡 SUSPEITA MODERADA"
+            nivel = "🟡 SUSPEITA MODERADA"
         elif probability >= 0.30:
-            level = "🟡 SUSPEITA INICIAL"
+            nivel = "🟡 SUSPEITA INICIAL"
         else:
-            level = "ℹ️ Baixa suspeita"
+            nivel = "ℹ️ Baixa suspeita"
         
         lines = [f"📊 ANÁLISE DIAGNÓSTICA - {self.emoji} {self.disease_name}\n"]
         
@@ -157,7 +157,7 @@ class BaseRulesEngine(ABC):
                 lines.append(f"⬜ {rule_id} - {rule.nome} (não avaliado)")
         
         lines.append(f"\n📈 Probabilidade de {self.disease_name}: {int(probability*100)}%")
-        lines.append(level)
+        lines.append(nivel)
         
         return "\n".join(lines)
 
@@ -287,7 +287,7 @@ class PneumoniaRulesEngine(BaseRulesEngine):
         # Verificar Raio-X
         raio_x = exams.get('raio_x_torax', '').lower()
         
-        findings = [
+        achados = [
             'consolidacao', 'consolidação', 'consolidação alveolar',
             'infiltrado lobar', 'infiltrado', 'infiltração',
             'broncograma', 'broncograma aéreo', 'broncograma aereo',
@@ -295,7 +295,7 @@ class PneumoniaRulesEngine(BaseRulesEngine):
         ]
         
         # PELO MENOS UM achado deve estar presente
-        return any(finding in raio_x for finding in findings)
+        return any(achado in raio_x for achado in achados)
     
     def _evaluate_rule_3(self, collected_data: Dict) -> bool:
         """
@@ -360,14 +360,14 @@ class PneumoniaRulesEngine(BaseRulesEngine):
         cultura = exams.get('cultura_escarro', '').lower()
         
         # Verificar se cultura é positiva para bactérias
-        bacteria_positive = 'positivo' in cultura or any(bacteria in cultura for bacteria in [
+        bacteria_positiva = 'positivo' in cultura or any(bacteria in cultura for bacteria in [
             'streptococcus', 'pneumococo', 's. pneumoniae', 's.pneumoniae',
             'haemophilus', 'h. influenzae', 'h.influenzae',
             'staphylococcus', 'klebsiella', 'pseudomonas',
             'isolado', 'cresceu', 'identificado'
         ])
         
-        return bacteria_positive
+        return bacteria_positiva
 
 
 # ==================== FACTORY PATTERN ====================
@@ -400,15 +400,15 @@ class AsmaRulesEngine(BaseRulesEngine):
         desencadeantes = 'desencadeantes' in symptoms
         
         # Contar sintomas presentes
-        count = sum([dispneia_recorrente, chiado, tosse_seca, desencadeantes])
+        contador = sum([dispneia_recorrente, chiado, tosse_seca, desencadeantes])
         
         # CRITICAL FIX: Chiado é muito específico de asma
         # Se tem chiado + pelo menos 1 outro sintoma → ativa R1
-        if chiado and count >= 2:
+        if chiado and contador >= 2:
             return True
         
         # Ou pelo menos 3 dos 4 sintomas
-        return count >= 3
+        return contador >= 3
     
     def _evaluate_rule_2(self, collected_data: Dict) -> bool:
         """
@@ -483,20 +483,20 @@ class AsmaRulesEngine(BaseRulesEngine):
         symptoms = collected_data.get('symptoms', {})
         
         # Verificar resposta terapêutica em exames
-        resposta_exam = exams.get('resposta_terapeutica', '').lower()
+        resposta_exame = exams.get('resposta_terapeutica', '').lower()
         
         # Resposta a broncodilatador
-        resposta_bd = any(term in resposta_exam for term in [
+        resposta_bd = any(term in resposta_exame for term in [
             'melhora', 'melhorou', 'respondeu', 'resposta positiva',
             'alívio', 'aliviou', 'controlou', 'sintomas cessaram'
-        ]) and any(term in resposta_exam for term in [
+        ]) and any(term in resposta_exame for term in [
             'broncodilatador', 'bd', 'bombinha', 'salbutamol', 'fenoterol'
         ])
         
         # Resposta a corticoide
-        resposta_corticoide = any(term in resposta_exam for term in [
+        resposta_corticoide = any(term in resposta_exame for term in [
             'melhora', 'melhorou', 'controlou', 'estabilizou'
-        ]) and any(term in resposta_exam for term in [
+        ]) and any(term in resposta_exame for term in [
             'corticoide', 'budesonida', 'fluticasona', 'beclometasona'
         ])
         
@@ -504,19 +504,19 @@ class AsmaRulesEngine(BaseRulesEngine):
         return resposta_bd or resposta_corticoide
 
 
-class RulesEngineFactory:
+class FabricaMotorRegras:
     """
     Factory para criar engines de regras baseado na doença
     """
     
-    _engines = {
+    _motores = {
         'tuberculose': TBRulesEngine,
         'pneumonia': PneumoniaRulesEngine,
         'asma': AsmaRulesEngine  # ✅ ADICIONADO FASE 3
     }
     
     @classmethod
-    def create(cls, disease_id: str) -> BaseRulesEngine:
+    def criar(cls, disease_id: str) -> BaseRulesEngine:
         """
         Cria engine apropriado para a doença
         
@@ -532,15 +532,15 @@ class RulesEngineFactory:
         if disease_id not in SISTEMA_MULTI_DOENCAS:
             raise ValueError(f"Doença desconhecida: {disease_id}")
         
-        engine_class = cls._engines.get(disease_id)
+        classe_motor = cls._motores.get(disease_id)
         
-        if not engine_class:
+        if not classe_motor:
             raise ValueError(f"Engine não implementado para: {disease_id}")
         
-        return engine_class()
+        return classe_motor()
     
     @classmethod
-    def register(cls, disease_id: str, engine_class: type):
+    def registrar(cls, disease_id: str, classe_motor: type):
         """
         Registra novo engine (útil para testes)
         
@@ -548,12 +548,12 @@ class RulesEngineFactory:
             disease_id: ID da doença
             engine_class: Classe do engine
         """
-        cls._engines[disease_id] = engine_class
+        cls._motores[disease_id] = classe_motor
     
     @classmethod
-    def get_available_diseases(cls) -> List[str]:
+    def obter_doencas_disponiveis(cls) -> List[str]:
         """Retorna lista de doenças com engines implementados"""
-        return [d_id for d_id, engine in cls._engines.items() if engine is not None]
+        return [d_id for d_id, motor in cls._motores.items() if motor is not None]
 
 
 # ==================== MULTI-DISEASE EVALUATOR ====================
@@ -566,16 +566,16 @@ class AvaliadorMultiDoencas:
     
     def __init__(self):
         """Inicializa engines para todas as doenças disponíveis"""
-        self.engines = {}
+        self.motores = {}
         
-        for disease_id in RulesEngineFactory.get_available_diseases():
+        for disease_id in FabricaMotorRegras.obter_doencas_disponiveis():
             try:
-                self.engines[disease_id] = RulesEngineFactory.create(disease_id)
+                self.motores[disease_id] = FabricaMotorRegras.criar(disease_id)
                 logger.info(f"✅ Engine carregado: {disease_id}")
             except Exception as e:
                 logger.warning(f"⚠️ Falha ao carregar engine {disease_id}: {e}")
     
-    def evaluate_all_diseases(self, collected_data: Dict) -> Dict:
+    def avaliar_todas_doencas(self, collected_data: Dict) -> Dict:
         """
         Avalia todas as doenças simultaneamente
         
@@ -599,67 +599,67 @@ class AvaliadorMultiDoencas:
                 'sorted_diseases': [('pneumonia', 0.75), ('tuberculose', 0.30), ...]
             }
         """
-        results = {'diseases': {}}
+        resultados = {'diseases': {}}
         
         # Avaliar cada doença
-        for disease_id, engine in self.engines.items():
-            active_rules, probability, explanation = engine.evaluate_all_rules(collected_data)
+        for disease_id, motor in self.motores.items():
+            active_rules, probability, explanation = motor.avaliar_todas_regras(collected_data)
             
-            results['diseases'][disease_id] = {
+            resultados['diseases'][disease_id] = {
                 'probability': probability,
                 'active_rules': active_rules,
                 'explanation': explanation,
-                'emoji': engine.emoji,
-                'name': engine.disease_name,
-                'short_name': engine.short_name
+                'emoji': motor.emoji,
+                'name': motor.disease_name,
+                'short_name': motor.short_name
             }
         
         # Ordenar por probabilidade
-        sorted_diseases = sorted(
-            results['diseases'].items(),
+        doencas_ordenadas = sorted(
+            resultados['diseases'].items(),
             key=lambda x: x[1]['probability'],
             reverse=True
         )
         
-        results['sorted_diseases'] = [(d_id, data['probability']) for d_id, data in sorted_diseases]
-        results['most_likely'] = sorted_diseases[0][0] if sorted_diseases else None
+        resultados['sorted_diseases'] = [(d_id, data['probability']) for d_id, data in doencas_ordenadas]
+        resultados['most_likely'] = doencas_ordenadas[0][0] if doencas_ordenadas else None
         
-        logger.info(f"📊 Avaliação multi-doenças concluída. Mais provável: {results['most_likely']}")
+        logger.info(f"📊 Avaliação multi-doenças concluída. Mais provável: {resultados['most_likely']}")
         
-        return results
+        return resultados
     
-    def get_differential_diagnosis_text(self, results: Dict) -> str:
+    def obter_texto_diagnostico_diferencial(self, resultados: Dict) -> str:
         """
         Gera texto formatado para diagnóstico diferencial
         
         Args:
-            results: Resultado de evaluate_all_diseases()
+            resultados: Resultado de avaliar_todas_doencas()
         
         Returns:
             String formatada com probabilidades de todas as doenças
         """
         lines = ["📊 AVALIAÇÃO MULTI-DOENÇAS\n"]
         
-        for disease_id, probability in results['sorted_diseases']:
-            disease_data = results['diseases'][disease_id]
+        for disease_id, probability in resultados['sorted_diseases']:
+            disease_data = resultados['diseases'][disease_id]
             emoji = disease_data['emoji']
             name = disease_data['name']
             
             # Ícone baseado em probabilidade
             if probability >= 0.70:
-                icon = "🔴"
+                icone = "🔴"
             elif probability >= 0.30:
-                icon = "🟡"
+                icone = "🟡"
             else:
-                icon = "⚪"
+                icone = "⚪"
             
-            lines.append(f"{icon} {emoji} {name}: {int(probability*100)}%")
+            lines.append(f"{icone} {emoji} {name}: {int(probability*100)}%")
         
         # Focar na doença mais provável
-        if results['most_likely']:
-            most_likely_data = results['diseases'][results['most_likely']]
-            lines.append(f"\n💡 FOCO DIAGNÓSTICO: {most_likely_data['name']}")
-            lines.append(f"\n{most_likely_data['explanation']}")
+        if resultados['most_likely']:
+            dados_mais_provavel = resultados['diseases'][resultados['most_likely']]
+            lines.append(f"\n💡 FOCO DIAGNÓSTICO: {dados_mais_provavel['name']}")
+            lines.append(f"\n{dados_mais_provavel['explanation']}")
         
         return "\n".join(lines)
 

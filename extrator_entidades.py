@@ -79,7 +79,7 @@ class ExtratorEntidades:
             Dict com sintomas encontrados e seus valores
         """
         texto_minusculo = text.lower()
-        found_symptoms = {}
+        sintomas_encontrados = {}
         
         # Verificar cada sintoma da ontologia
         for symptom_id, symptom in TB_SYMPTOMS.items():
@@ -88,17 +88,17 @@ class ExtratorEntidades:
                 if symptom_id == 'tosse_cronica':
                     duration_weeks = self._extrair_duracao(texto_minusculo)
                     if duration_weeks is not None:
-                        found_symptoms[symptom_id] = f"{duration_weeks} semanas"
+                        sintomas_encontrados[symptom_id] = f"{duration_weeks} semanas"
                         logger.info(f"Extracted: tosse há {duration_weeks} semanas")
                     else:
-                        found_symptoms[symptom_id] = "presente"
+                        sintomas_encontrados[symptom_id] = "presente"
                         logger.info(f"Extracted: tosse (duração não especificada)")
                 else:
                     # Outros sintomas: apenas marcar como presente
-                    found_symptoms[symptom_id] = "presente"
+                    sintomas_encontrados[symptom_id] = "presente"
                     logger.info(f"Extracted symptom: {symptom_id}")
         
-        return found_symptoms
+        return sintomas_encontrados
     
     def extrair_exames(self, text: str) -> Dict[str, str]:
         """
@@ -108,7 +108,7 @@ class ExtratorEntidades:
             Dict com exames encontrados e seus resultados
         """
         texto_minusculo = text.lower()
-        found_exams = {}
+        exames_encontrados = {}
         
         # Verificar cada exame da ontologia
         for exam_id, exam in TB_EXAMS.items():
@@ -119,10 +119,10 @@ class ExtratorEntidades:
                 else:
                     result = self._extrair_resultado_laboratorio(texto_minusculo)
                 
-                found_exams[exam_id] = result
+                exames_encontrados[exam_id] = result
                 logger.info(f"Extracted exam: {exam_id} = {result}")
         
-        return found_exams
+        return exames_encontrados
     
     def _extrair_duracao(self, text: str) -> Optional[int]:
         """
@@ -226,18 +226,18 @@ class ExtratorEntidades:
         # Cultura de escarro (Pneumonia)
         if 'cultura' in texto_minusculo and 'escarro' in texto_minusculo:
             # Detectar bactérias específicas
-            bacteria_found = []
+            bacterias_encontradas = []
             if any(b in texto_minusculo for b in ['streptococcus', 'pneumococo', 's. pneumoniae']):
-                bacteria_found.append('S. pneumoniae')
+                bacterias_encontradas.append('S. pneumoniae')
             if any(b in texto_minusculo for b in ['haemophilus', 'h. influenzae']):
-                bacteria_found.append('H. influenzae')
+                bacterias_encontradas.append('H. influenzae')
             if any(b in texto_minusculo for b in ['staphylococcus', 's. aureus']):
-                bacteria_found.append('S. aureus')
+                bacterias_encontradas.append('S. aureus')
             if any(b in texto_minusculo for b in ['klebsiella']):
-                bacteria_found.append('Klebsiella')
+                bacterias_encontradas.append('Klebsiella')
             
-            if bacteria_found:
-                return f'positiva ({", ".join(bacteria_found)})'
+            if bacterias_encontradas:
+                return f'positiva ({", ".join(bacterias_encontradas)})'
             
             if any(term in texto_minusculo for term in ['positiv', 'crescimento', 'isolado']):
                 return 'positiva'
@@ -248,14 +248,14 @@ class ExtratorEntidades:
         
         # Espirometria
         if 'espirometria' in texto_minusculo:
-            has_vef1_reduzido = any(term in texto_minusculo for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído', 'obstrução'])
-            has_reversibilidade = any(term in texto_minusculo for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
+            tem_vef1_reduzido = any(term in texto_minusculo for term in ['vef1 reduzido', 'vef1 baixo', 'vef1 <', 'vef1<', 'vef1 diminuído', 'obstrução'])
+            tem_reversibilidade = any(term in texto_minusculo for term in ['reversibilidade', 'reversível', 'reversivel', 'melhora com broncodilatador', 'resposta ao bd', '12%', '15%', '20%'])
             
-            if has_vef1_reduzido and has_reversibilidade:
+            if tem_vef1_reduzido and tem_reversibilidade:
                 return 'VEF1 reduzido com reversibilidade'
-            elif has_reversibilidade:
+            elif tem_reversibilidade:
                 return 'reversibilidade positiva'
-            elif has_vef1_reduzido:
+            elif tem_vef1_reduzido:
                 return 'VEF1 reduzido'
             elif 'normal' in texto_minusculo:
                 return 'normal'
@@ -323,18 +323,18 @@ class ExtratorEntidades:
         """
         Extrai achados de exame de imagem
         """
-        findings = []
+        achados = []
         
         for finding_type, patterns in self.achados_imagem.items():
             for pattern in patterns:
                 if re.search(pattern, text):
-                    findings.append(finding_type)
+                    achados.append(finding_type)
                     break
         
-        if 'normal' in findings:
+        if 'normal' in achados:
             return 'normal'
-        elif findings:
-            return ', '.join(findings)
+        elif achados:
+            return ', '.join(achados)
         else:
             return 'realizado'
     
@@ -348,7 +348,7 @@ class ExtratorEntidades:
         texto_minusculo = text.lower().strip()
         
         # Padrões afirmativos
-        yes_patterns = [
+        padroes_sim = [
             r'^sim$',
             r'^s$',
             r'^yes$',
@@ -360,7 +360,7 @@ class ExtratorEntidades:
         ]
         
         # Padrões negativos
-        no_patterns = [
+        padroes_nao = [
             r'^não$',
             r'^nao$',
             r'^n$',
@@ -370,11 +370,11 @@ class ExtratorEntidades:
             r'^nao tem',
         ]
         
-        for pattern in yes_patterns:
+        for pattern in padroes_sim:
             if re.search(pattern, texto_minusculo):
                 return True
         
-        for pattern in no_patterns:
+        for pattern in padroes_nao:
             if re.search(pattern, texto_minusculo):
                 return False
         
@@ -389,7 +389,7 @@ class ExtratorEntidades:
         """
         texto_minusculo = text.lower().strip()
         
-        commands = {
+        comandos = {
             'novo_caso': [r'novo.?caso', r'novo.?paciente', r'iniciar', r'começa'],
             'salvar': [r'salvar', r'finalizar', r'encerrar', r'concluir'],
             'cancelar': [r'cancelar', r'descartar', r'apagar'],
@@ -398,7 +398,7 @@ class ExtratorEntidades:
             'regras': [r'regras', r'critérios', r'criterios'],
         }
         
-        for command, patterns in commands.items():
+        for command, patterns in comandos.items():
             for pattern in patterns:
                 if re.search(pattern, texto_minusculo):
                     return command
@@ -435,30 +435,30 @@ class ExtratorEntidades:
             Dict com: symptoms, exams, confirmation, command, patient_id
         """
         return {
-            'symptoms': self.extract_symptoms(text),
-            'exams': self.extract_exams(text),
-            'confirmation': self.extract_confirmation(text),
-            'command': self.extract_command(text),
-            'patient_id': self.extract_patient_id(text)
+            'symptoms': self.extrair_sintomas(text),
+            'exams': self.extrair_exames(text),
+            'confirmation': self.extrair_confirmacao(text),
+            'command': self.extrair_comando(text),
+            'patient_id': self.extrair_id_paciente(text)
         }
     
     def is_saudacao(self, text: str) -> bool:
         """Verifica se é uma mensagem de saudação"""
         texto_minusculo = text.lower().strip()
-        greetings = [
+        saudacoes = [
             r'^oi$', r'^olá$', r'^ola$', r'^hey$', r'^opa$',
             r'^bom.?dia', r'^boa.?tarde', r'^boa.?noite',
             r'^e.?aí', r'^e.?ai', r'^eae'
         ]
         
-        for greeting in greetings:
-            if re.search(greeting, texto_minusculo):
+        for saudacao in saudacoes:
+            if re.search(saudacao, texto_minusculo):
                 return True
         return False
     
     # ==================== MULTI-DISEASE METHODS ====================
     
-    def extract_for_all_diseases(self, text: str) -> Dict:
+    def extrair_para_todas_doencas(self, text: str) -> Dict:
         """
         Extrai entidades relevantes para TODAS as doenças simultaneamente
         
@@ -486,9 +486,9 @@ class ExtratorEntidades:
             'cough_type': None,
             'requires_clarification': [],
             'confidence': {},
-            'command': self.extract_command(text),
-            'confirmation': self.extract_confirmation(text),
-            'patient_id': self.extract_patient_id(text)
+            'command': self.extrair_comando(text),
+            'confirmation': self.extrair_confirmacao(text),
+            'patient_id': self.extrair_id_paciente(text)
         }
         
         # Extrair todos os sintomas de todas as doenças
@@ -551,30 +551,30 @@ class ExtratorEntidades:
         Returns:
             'seca' | 'produtiva' | 'cronica' | 'ambiguous' | None
         """
-        detected_types = []
+        tipos_detectados = []
         
         for cough_type, patterns in self.tipos_tosse.items():
             for pattern in patterns:
                 if re.search(pattern, text):
-                    detected_types.append(cough_type)
+                    tipos_detectados.append(cough_type)
                     break
         
-        if not detected_types:
+        if not tipos_detectados:
             # Tosse mencionada mas tipo não claro
             if 'tosse' in text or 'toss' in text:
                 return 'ambiguous'
             return None
         
-        if len(detected_types) == 1:
-            logger.info(f"[Cough Detection] Type: {detected_types[0]}")
-            return detected_types[0]
+        if len(tipos_detectados) == 1:
+            logger.info(f"[Cough Detection] Type: {tipos_detectados[0]}")
+            return tipos_detectados[0]
         
         # Múltiplos tipos detectados - priorizar especificidade
-        if 'produtiva' in detected_types:
+        if 'produtiva' in tipos_detectados:
             return 'produtiva'
-        elif 'seca' in detected_types:
+        elif 'seca' in tipos_detectados:
             return 'seca'
-        elif 'cronica' in detected_types:
+        elif 'cronica' in tipos_detectados:
             return 'cronica'
         
         return 'ambiguous'
@@ -586,7 +586,7 @@ class ExtratorEntidades:
         Returns:
             Dict com score de confiança (0.0-1.0) para cada doença
         """
-        confidence = {
+        confianca = {
             'tuberculose': 0.0,
             'pneumonia': 0.0,
             'asma': 0.0
@@ -594,41 +594,41 @@ class ExtratorEntidades:
         
         # Sintomas específicos de TB
         if 'sudorese_noturna' in symptoms:
-            confidence['tuberculose'] += 0.4  # Muito específico
+            confianca['tuberculose'] += 0.4  # Muito específico
         if 'perda_peso' in symptoms:
-            confidence['tuberculose'] += 0.2
+            confianca['tuberculose'] += 0.2
         if 'tosse_cronica' in symptoms:
-            confidence['tuberculose'] += 0.2
+            confianca['tuberculose'] += 0.2
         if 'febre' in symptoms:
-            confidence['tuberculose'] += 0.1
+            confianca['tuberculose'] += 0.1
         
         # Sintomas específicos de Pneumonia
         if 'febre_alta' in symptoms:
-            confidence['pneumonia'] += 0.3
+            confianca['pneumonia'] += 0.3
         if 'tosse_produtiva' in symptoms:
-            confidence['pneumonia'] += 0.3
+            confianca['pneumonia'] += 0.3
         if 'dor_toracica' in symptoms:
-            confidence['pneumonia'] += 0.2
+            confianca['pneumonia'] += 0.2
         if 'dispneia' in symptoms:
-            confidence['pneumonia'] += 0.1
+            confianca['pneumonia'] += 0.1
         if 'mal_estar' in symptoms:
-            confidence['pneumonia'] += 0.1
+            confianca['pneumonia'] += 0.1
         
         # Sintomas específicos de Asma
         if 'chiado' in symptoms:
-            confidence['asma'] += 0.5  # MUITO específico
+            confianca['asma'] += 0.5  # MUITO específico
         if 'tosse_seca' in symptoms:
-            confidence['asma'] += 0.2
+            confianca['asma'] += 0.2
         if 'dispneia_recorrente' in symptoms:
-            confidence['asma'] += 0.2
+            confianca['asma'] += 0.2
         if 'desencadeantes' in symptoms:
-            confidence['asma'] += 0.1
+            confianca['asma'] += 0.1
         
         # Normalizar para não ultrapassar 1.0
-        for disease in confidence:
-            confidence[disease] = min(confidence[disease], 1.0)
+        for disease in confianca:
+            confianca[disease] = min(confianca[disease], 1.0)
         
-        return confidence
+        return confianca
     
     def generate_clarification_question(self, clarification_type: str) -> str:
         """

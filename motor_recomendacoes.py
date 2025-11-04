@@ -33,7 +33,7 @@ class Recommendation:
 class MotorRecomendacoes:
     """Gera recomendações baseadas no estado do diagnóstico"""
     
-    def get_recommendations(self, active_rules: List[str], 
+    def obter_recomendacoes(self, active_rules: List[str], 
                            collected_data: Dict, 
                            probability: float) -> List[Recommendation]:
         """
@@ -47,29 +47,29 @@ class MotorRecomendacoes:
         Returns:
             Lista de recomendações ordenadas por prioridade
         """
-        recommendations = []
+        recomendacoes = []
         
         # Diagnóstico confirmado (>=95%)
         if probability >= 0.95:
-            recommendations.extend(self._recommendations_confirmed())
+            recomendacoes.extend(self._recomendacoes_confirmado())
         
         # Alta suspeita (70-94%)
         elif probability >= 0.70:
-            recommendations.extend(self._recommendations_high_suspicion(active_rules, collected_data))
+            recomendacoes.extend(self._recomendacoes_alta_suspeita(active_rules, collected_data))
         
         # Suspeita moderada (40-69%)
         elif probability >= 0.40:
-            recommendations.extend(self._recommendations_moderate_suspicion(active_rules, collected_data))
+            recomendacoes.extend(self._recomendacoes_suspeita_moderada(active_rules, collected_data))
         
         # Suspeita inicial (30-39%)
         elif probability >= 0.30:
-            recommendations.extend(self._recommendations_initial_suspicion(active_rules, collected_data))
+            recomendacoes.extend(self._recomendacoes_suspeita_inicial(active_rules, collected_data))
         
         # Sem regras ativas
         else:
-            recommendations.extend(self._recommendations_no_rules(collected_data))
+            recomendacoes.extend(self._recomendacoes_sem_regras(collected_data))
         
-        return recommendations
+        return recomendacoes
     
     def _recommendations_confirmed(self) -> List[Recommendation]:
         """Recomendações para diagnóstico confirmado (95%)"""
@@ -104,7 +104,7 @@ class MotorRecomendacoes:
             )
         ]
     
-    def _recommendations_high_suspicion(self, active_rules: List[str], 
+    def _recomendacoes_alta_suspeita(self, active_rules: List[str], 
                                        collected_data: Dict) -> List[Recommendation]:
         """Recomendações para alta suspeita (70%)"""
         recs = []
@@ -149,7 +149,7 @@ class MotorRecomendacoes:
         
         return recs
     
-    def _recommendations_moderate_suspicion(self, active_rules: List[str], 
+    def _recomendacoes_suspeita_moderada(self, active_rules: List[str], 
                                            collected_data: Dict) -> List[Recommendation]:
         """Recomendações para suspeita moderada (40-69%)"""
         recs = []
@@ -188,7 +188,7 @@ class MotorRecomendacoes:
         
         return recs
     
-    def _recommendations_initial_suspicion(self, active_rules: List[str], 
+    def _recomendacoes_suspeita_inicial(self, active_rules: List[str], 
                                           collected_data: Dict) -> List[Recommendation]:
         """Recomendações para suspeita inicial (30%)"""
         recs = []
@@ -214,7 +214,7 @@ class MotorRecomendacoes:
         
         return recs
     
-    def _recommendations_no_rules(self, collected_data: Dict) -> List[Recommendation]:
+    def _recomendacoes_sem_regras(self, collected_data: Dict) -> List[Recommendation]:
         """Recomendações quando nenhuma regra está ativa"""
         return [
             Recommendation(
@@ -233,7 +233,7 @@ class MotorRecomendacoes:
             )
         ]
     
-    def format_recommendations(self, recommendations: List[Recommendation]) -> str:
+    def formatar_recomendacoes(self, recommendations: List[Recommendation]) -> str:
         """
         Formata recomendações para exibição no WhatsApp
         """
@@ -243,41 +243,41 @@ class MotorRecomendacoes:
         lines = ["⚕️ RECOMENDAÇÕES\n"]
         
         # Agrupar por prioridade
-        urgent = [r for r in recommendations if r.priority == "URGENTE"]
-        high = [r for r in recommendations if r.priority == "ALTA"]
-        conduct = [r for r in recommendations if r.priority == "CONDUTA"]
-        comp = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
+        urgentes = [r for r in recommendations if r.priority == "URGENTE"]
+        altas = [r for r in recommendations if r.priority == "ALTA"]
+        condutas = [r for r in recommendations if r.priority == "CONDUTA"]
+        complementares = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
         
-        if urgent:
+        if urgentes:
             lines.append("🔴 URGENTE")
-            for rec in urgent:
+            for rec in urgentes:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if conduct:
+        if condutas:
             lines.append("🟣 CONDUTA")
-            for rec in conduct:
+            for rec in condutas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if high:
+        if altas:
             lines.append("🟠 ALTA PRIORIDADE")
-            for rec in high:
+            for rec in altas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if comp:
+        if complementares:
             lines.append("🟡 COMPLEMENTAR")
-            for rec in comp:
+            for rec in complementares:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
@@ -295,7 +295,7 @@ class MotorRecomendacoesPneumonia:
     Sugere antibióticos, exames e critérios de internação
     """
     
-    def get_recommendations(self, active_rules: List[str], 
+    def obter_recomendacoes(self, active_rules: List[str], 
                            collected_data: Dict, 
                            probability: float) -> List[Recommendation]:
         """
@@ -309,63 +309,63 @@ class MotorRecomendacoesPneumonia:
         Returns:
             Lista de Recommendation ordenadas por prioridade
         """
-        recommendations = []
+        recomendacoes = []
         
         # Análise de completude dos dados
-        has_symptoms = 'R1' in active_rules
-        has_image = 'R2' in active_rules
-        has_hemograma = 'R3' in active_rules
-        has_inflammatory = 'R4' in active_rules
-        has_confirmatory = 'R5' in active_rules
+        tem_sintomas = 'R1' in active_rules
+        tem_imagem = 'R2' in active_rules
+        tem_hemograma = 'R3' in active_rules
+        tem_inflamatorio = 'R4' in active_rules
+        tem_confirmatorio = 'R5' in active_rules
         
         # Exames faltantes
-        missing_exams = self._identify_missing_exams(active_rules, collected_data)
+        exames_faltantes = self._identificar_exames_faltantes(active_rules, collected_data)
         
         # Recomendações baseadas em probabilidade
         if probability >= 0.95:
             # PNEUMONIA CONFIRMADA
-            recommendations.extend(self._recommendations_confirmed())
+            recomendacoes.extend(self._recommendations_confirmed())
             
         elif probability >= 0.70:
             # ALTA SUSPEITA
-            recommendations.extend(self._recommendations_high_suspicion(missing_exams))
+            recomendacoes.extend(self._recommendations_high_suspicion(exames_faltantes))
             
         elif probability >= 0.30:
             # SUSPEITA MODERADA
-            recommendations.extend(self._recommendations_moderate_suspicion(missing_exams))
+            recomendacoes.extend(self._recommendations_moderate_suspicion(exames_faltantes))
             
         else:
             # BAIXA SUSPEITA
-            recommendations.extend(self._recommendations_low_suspicion())
+            recomendacoes.extend(self._recommendations_low_suspicion())
         
         # Critérios de gravidade
-        severity_recs = self._check_severity_criteria(collected_data)
-        recommendations.extend(severity_recs)
+        recomendacoes_gravidade = self._check_severity_criteria(collected_data)
+        recomendacoes.extend(recomendacoes_gravidade)
         
-        return recommendations
+        return recomendacoes
     
-    def _identify_missing_exams(self, active_rules: List[str], 
+    def _identificar_exames_faltantes(self, active_rules: List[str], 
                                  collected_data: Dict) -> List[str]:
         """Identifica quais exames ainda não foram realizados"""
-        missing = []
+        faltantes = []
         exams = collected_data.get('exams', {})
         
         if 'R2' not in active_rules and 'raio_x_torax' not in exams:
-            missing.append('raio_x_torax')
+            faltantes.append('raio_x_torax')
         
         if 'R3' not in active_rules and 'hemograma' not in exams:
-            missing.append('hemograma')
+            faltantes.append('hemograma')
         
         if 'R4' not in active_rules:
             if 'pcr' not in exams:
-                missing.append('pcr')
+                faltantes.append('pcr')
             if 'procalcitonina' not in exams:
-                missing.append('procalcitonina')
+                faltantes.append('procalcitonina')
         
         if 'R5' not in active_rules and 'cultura_escarro' not in exams:
-            missing.append('cultura_escarro')
+            faltantes.append('cultura_escarro')
         
-        return missing
+        return faltantes
     
     def _recommendations_confirmed(self) -> List[Recommendation]:
         """Recomendações para pneumonia confirmada (95%)"""
@@ -534,49 +534,49 @@ class MotorRecomendacoesPneumonia:
         
         return recs
     
-    def format_recommendations(self, recommendations: List[Recommendation]) -> str:
+    def formatar_recomendacoes(self, recommendations: List[Recommendation]) -> str:
         """Formata recomendações para WhatsApp"""
         if not recommendations:
             return "Nenhuma recomendação adicional no momento."
         
         # Agrupar por prioridade
-        urgent = [r for r in recommendations if r.priority == "URGENTE"]
-        high = [r for r in recommendations if r.priority == "ALTA"]
-        conduct = [r for r in recommendations if r.priority == "CONDUTA"]
-        comp = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
+        urgentes = [r for r in recommendations if r.priority == "URGENTE"]
+        altas = [r for r in recommendations if r.priority == "ALTA"]
+        condutas = [r for r in recommendations if r.priority == "CONDUTA"]
+        complementares = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
         
         lines = ["⚕️ RECOMENDAÇÕES\n"]
         
-        if urgent:
+        if urgentes:
             lines.append("🔴 URGENTE")
-            for rec in urgent:
+            for rec in urgentes:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if conduct:
+        if condutas:
             lines.append("🟣 CONDUTA")
-            for rec in conduct:
+            for rec in condutas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if high:
+        if altas:
             lines.append("🟠 ALTA PRIORIDADE")
-            for rec in high:
+            for rec in altas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if comp:
+        if complementares:
             lines.append("🟡 COMPLEMENTAR")
-            for rec in comp:
+            for rec in complementares:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
@@ -594,7 +594,7 @@ class MotorRecomendacoesAsma:
     Segue diretrizes GINA (Global Initiative for Asthma)
     """
     
-    def get_recommendations(self, active_rules: List[str], 
+    def obter_recomendacoes(self, active_rules: List[str], 
                            collected_data: Dict, 
                            probability: float) -> List[Recommendation]:
         """
@@ -608,60 +608,60 @@ class MotorRecomendacoesAsma:
         Returns:
             Lista de Recommendation ordenadas por prioridade
         """
-        recommendations = []
+        recomendacoes = []
         
         # Análise de completude
-        has_symptoms = 'R1' in active_rules
-        has_spirometry = 'R2' in active_rules
-        has_bronchoprovocation = 'R3' in active_rules
-        has_feno = 'R4' in active_rules
-        has_therapeutic_response = 'R5' in active_rules
+        tem_sintomas = 'R1' in active_rules
+        tem_espirometria = 'R2' in active_rules
+        tem_broncoprovocacao = 'R3' in active_rules
+        tem_feno = 'R4' in active_rules
+        tem_resposta_terapeutica = 'R5' in active_rules
         
         # Exames faltantes
-        missing_exams = self._identify_missing_exams(active_rules, collected_data)
+        exames_faltantes = self._identificar_exames_faltantes(active_rules, collected_data)
         
         # Recomendações baseadas em probabilidade
         if probability >= 0.95:
             # ASMA CONFIRMADA
-            recommendations.extend(self._recommendations_confirmed())
+            recomendacoes.extend(self._recommendations_confirmed())
             
         elif probability >= 0.70:
             # ALTA SUSPEITA
-            recommendations.extend(self._recommendations_high_suspicion(missing_exams))
+            recomendacoes.extend(self._recommendations_high_suspicion(exames_faltantes))
             
         elif probability >= 0.30:
             # SUSPEITA MODERADA
-            recommendations.extend(self._recommendations_moderate_suspicion(missing_exams))
+            recomendacoes.extend(self._recommendations_moderate_suspicion(exames_faltantes))
             
         else:
             # BAIXA SUSPEITA
-            recommendations.extend(self._recommendations_low_suspicion())
+            recomendacoes.extend(self._recommendations_low_suspicion())
         
         # Educação sobre desencadeantes
-        if has_symptoms:
-            recommendations.extend(self._trigger_education())
+        if tem_sintomas:
+            recomendacoes.extend(self._educacao_desencadeantes())
         
-        return recommendations
+        return recomendacoes
     
-    def _identify_missing_exams(self, active_rules: List[str], 
+    def _identificar_exames_faltantes(self, active_rules: List[str], 
                                  collected_data: Dict) -> List[str]:
         """Identifica exames ainda não realizados"""
-        missing = []
+        faltantes = []
         exams = collected_data.get('exams', {})
         
         if 'R2' not in active_rules and 'espirometria' not in exams:
-            missing.append('espirometria')
+            faltantes.append('espirometria')
         
         if 'R3' not in active_rules and 'broncoprovocacao' not in exams:
-            missing.append('broncoprovocacao')
+            faltantes.append('broncoprovocacao')
         
         if 'R4' not in active_rules and 'feno' not in exams:
-            missing.append('feno')
+            faltantes.append('feno')
         
         if 'R5' not in active_rules and 'resposta_terapeutica' not in exams:
-            missing.append('resposta_terapeutica')
+            faltantes.append('resposta_terapeutica')
         
-        return missing
+        return faltantes
     
     def _recommendations_confirmed(self) -> List[Recommendation]:
         """Recomendações para asma confirmada (95%)"""
@@ -809,7 +809,7 @@ class MotorRecomendacoesAsma:
             )
         ]
     
-    def _trigger_education(self) -> List[Recommendation]:
+    def _educacao_desencadeantes(self) -> List[Recommendation]:
         """Educação sobre desencadeantes identificados"""
         return [
             Recommendation(
@@ -835,49 +835,49 @@ class MotorRecomendacoesAsma:
             )
         ]
     
-    def format_recommendations(self, recommendations: List[Recommendation]) -> str:
+    def formatar_recomendacoes(self, recommendations: List[Recommendation]) -> str:
         """Formata recomendações para WhatsApp"""
         if not recommendations:
             return "Nenhuma recomendação adicional no momento."
         
         # Agrupar por prioridade
-        urgent = [r for r in recommendations if r.priority == "URGENTE"]
-        high = [r for r in recommendations if r.priority == "ALTA"]
-        conduct = [r for r in recommendations if r.priority == "CONDUTA"]
-        comp = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
+        urgentes = [r for r in recommendations if r.priority == "URGENTE"]
+        altas = [r for r in recommendations if r.priority == "ALTA"]
+        condutas = [r for r in recommendations if r.priority == "CONDUTA"]
+        complementares = [r for r in recommendations if r.priority == "COMPLEMENTAR"]
         
         lines = ["⚕️ RECOMENDAÇÕES - ASMA\n"]
         
-        if urgent:
+        if urgentes:
             lines.append("🔴 URGENTE")
-            for rec in urgent:
+            for rec in urgentes:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if conduct:
+        if condutas:
             lines.append("🟣 CONDUTA")
-            for rec in conduct:
+            for rec in condutas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if high:
+        if altas:
             lines.append("🟠 ALTA PRIORIDADE")
-            for rec in high:
+            for rec in altas:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:
                     lines.append(f"  ⏰ {rec.urgency}")
                 lines.append("")
         
-        if comp:
+        if complementares:
             lines.append("🟡 COMPLEMENTAR")
-            for rec in comp:
+            for rec in complementares:
                 lines.append(f"• {rec.descricao}")
                 lines.append(f"  → {rec.reason}")
                 if rec.urgency:

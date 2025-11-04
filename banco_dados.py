@@ -12,16 +12,16 @@ class BancoDados:
         self.init_database()
     
     def get_connection(self):
-        """Create a database connection"""
+        """Criar conexão com banco de dados"""
         return sqlite3.connect(self.db_name)
     
     def init_database(self):
-        """Initialize database tables"""
+        """Inicializar tabelas do banco de dados"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
             
-            # Table for users
+            # Tabela para usuários
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,7 +32,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for messages
+            # Tabela para mensagens
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +46,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for message status updates
+            # Tabela para atualizações de status de mensagens
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS message_status (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +58,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for clinical sessions
+            # Tabela para sessões clínicas
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS sessions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,7 +72,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for clinical cases
+            # Tabela para casos clínicos
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS clinical_cases (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -88,7 +88,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for disease probabilities (multi-disease support)
+            # Tabela para probabilidades de doenças (suporte multi-doenças)
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS disease_probabilities (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,7 +102,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for collected symptoms
+            # Tabela para sintomas coletados
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS symptoms_collected (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -114,7 +114,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for collected exams
+            # Tabela para exames coletados
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS exams_collected (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,7 +126,7 @@ class BancoDados:
                 )
             ''')
             
-            # Table for decision log (audit trail)
+            # Tabela para log de decisões (trilha de auditoria)
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS decision_log (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -141,13 +141,13 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info("Database initialized successfully")
+            logger.info("Banco de dados inicializado com sucesso")
         except Exception as e:
-            logger.error(f"Error initializing database: {str(e)}")
+            logger.error(f"Erro ao inicializar banco de dados: {str(e)}")
             raise
     
     def save_user(self, phone_number: str):
-        """Save or update user information"""
+        """Salvar ou atualizar informações do usuário"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -164,12 +164,12 @@ class BancoDados:
             conn.commit()
             conn.close()
         except Exception as e:
-            logger.error(f"Error saving user: {str(e)}")
+            logger.error(f"Erro ao salvar usuário: {str(e)}")
             raise
     
     def save_message(self, phone_number: str, direction: str, message_body: str, 
                      message_sid: Optional[str] = None, status: Optional[str] = None):
-        """Save a message to the database"""
+        """Salvar mensagem no banco de dados"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -181,15 +181,15 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Message saved: {direction} - {phone_number}")
+            logger.info(f"Mensagem salva: {direction} - {phone_number}")
         except Exception as e:
-            logger.error(f"Error saving message: {str(e)}")
+            logger.error(f"Erro ao salvar mensagem: {str(e)}")
             raise
     
     def save_message_status(self, message_sid: str, status: str, 
                            error_code: Optional[str] = None, 
                            error_message: Optional[str] = None):
-        """Save message status update"""
+        """Salvar atualização de status de mensagem"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -201,13 +201,13 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Message status saved: {message_sid} - {status}")
+            logger.info(f"Status de mensagem salvo: {message_sid} - {status}")
         except Exception as e:
-            logger.error(f"Error saving message status: {str(e)}")
+            logger.error(f"Erro ao salvar status de mensagem: {str(e)}")
             raise
     
     def get_conversation_history(self, phone_number: str, limit: int = 50) -> List[Dict]:
-        """Get conversation history for a phone number"""
+        """Obter histórico de conversa para número de telefone"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -233,24 +233,24 @@ class BancoDados:
                 for row in rows
             ]
         except Exception as e:
-            logger.error(f"Error getting conversation history: {str(e)}")
+            logger.error(f"Erro ao obter histórico de conversa: {str(e)}")
             return []
     
     def get_user_stats(self) -> Dict:
-        """Get overall statistics"""
+        """Obter estatísticas gerais"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
             
-            # Total users
+            # Total de usuários
             cursor.execute('SELECT COUNT(*) FROM users')
             total_users = cursor.fetchone()[0]
             
-            # Total messages
+            # Total de mensagens
             cursor.execute('SELECT COUNT(*) FROM messages')
             total_messages = cursor.fetchone()[0]
             
-            # Messages today
+            # Mensagens hoje
             cursor.execute('''
                 SELECT COUNT(*) FROM messages 
                 WHERE DATE(timestamp) = DATE('now')
@@ -265,13 +265,13 @@ class BancoDados:
                 'messages_today': messages_today
             }
         except Exception as e:
-            logger.error(f"Error getting stats: {str(e)}")
+            logger.error(f"Erro ao obter estatísticas: {str(e)}")
             return {}
     
     # ==================== MÉTODOS PARA SESSÕES CLÍNICAS ====================
     
     def create_session(self, phone_number: str, patient_id: Optional[str] = None) -> int:
-        """Create a new clinical session"""
+        """Criar nova sessão clínica"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -285,14 +285,14 @@ class BancoDados:
             conn.commit()
             conn.close()
             
-            logger.info(f"Session created: {session_id} for {phone_number}")
+            logger.info(f"Sessão criada: {session_id} para {phone_number}")
             return session_id
         except Exception as e:
-            logger.error(f"Error creating session: {str(e)}")
+            logger.error(f"Erro ao criar sessão: {str(e)}")
             raise
     
     def get_active_session(self, phone_number: str) -> Optional[Dict]:
-        """Get active (incomplete) session for a phone number"""
+        """Obter sessão ativa (incompleta) para número de telefone"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -318,11 +318,11 @@ class BancoDados:
                 }
             return None
         except Exception as e:
-            logger.error(f"Error getting active session: {str(e)}")
+            logger.error(f"Erro ao obter sessão ativa: {str(e)}")
             return None
     
     def update_session_state(self, session_id: int, new_state: str):
-        """Update session state"""
+        """Atualizar estado da sessão"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -335,13 +335,13 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Session {session_id} updated to state: {new_state}")
+            logger.info(f"Sessão {session_id} atualizada para estado: {new_state}")
         except Exception as e:
-            logger.error(f"Error updating session state: {str(e)}")
+            logger.error(f"Erro ao atualizar estado da sessão: {str(e)}")
             raise
     
     def complete_session(self, session_id: int):
-        """Mark session as completed"""
+        """Marcar sessão como concluída"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -354,15 +354,15 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Session {session_id} completed")
+            logger.info(f"Sessão {session_id} concluída")
         except Exception as e:
-            logger.error(f"Error completing session: {str(e)}")
+            logger.error(f"Erro ao concluir sessão: {str(e)}")
             raise
     
     # ==================== MÉTODOS PARA CASOS CLÍNICOS ====================
     
     def create_clinical_case(self, session_id: int, patient_id: Optional[str] = None) -> int:
-        """Create a new clinical case"""
+        """Criar novo caso clínico"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -376,14 +376,14 @@ class BancoDados:
             conn.commit()
             conn.close()
             
-            logger.info(f"Clinical case created: {case_id}")
+            logger.info(f"Caso clínico criado: {case_id}")
             return case_id
         except Exception as e:
-            logger.error(f"Error creating clinical case: {str(e)}")
+            logger.error(f"Erro ao criar caso clínico: {str(e)}")
             raise
     
     def get_case_by_session(self, session_id: int) -> Optional[Dict]:
-        """Get clinical case for a session"""
+        """Obter caso clínico para uma sessão"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -410,11 +410,11 @@ class BancoDados:
                 }
             return None
         except Exception as e:
-            logger.error(f"Error getting case: {str(e)}")
+            logger.error(f"Erro ao obter caso: {str(e)}")
             return None
     
     def update_case_probability(self, case_id: int, probability: float):
-        """Update case probability"""
+        """Atualizar probabilidade do caso"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -428,11 +428,11 @@ class BancoDados:
             conn.commit()
             conn.close()
         except Exception as e:
-            logger.error(f"Error updating probability: {str(e)}")
+            logger.error(f"Erro ao atualizar probabilidade: {str(e)}")
             raise
     
     def complete_case(self, case_id: int):
-        """Mark case as completed"""
+        """Marcar caso como concluído"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -446,13 +446,13 @@ class BancoDados:
             conn.commit()
             conn.close()
         except Exception as e:
-            logger.error(f"Error completing case: {str(e)}")
+            logger.error(f"Erro ao concluir caso: {str(e)}")
             raise
     
     # ==================== MÉTODOS PARA SINTOMAS ====================
     
     def add_symptom(self, case_id: int, symptom_type: str, value: str):
-        """Add a symptom to a case"""
+        """Adicionar sintoma a um caso"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -464,13 +464,13 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Symptom added to case {case_id}: {symptom_type}")
+            logger.info(f"Sintoma adicionado ao caso {case_id}: {symptom_type}")
         except Exception as e:
-            logger.error(f"Error adding symptom: {str(e)}")
+            logger.error(f"Erro ao adicionar sintoma: {str(e)}")
             raise
     
     def get_symptoms(self, case_id: int) -> List[Dict]:
-        """Get all symptoms for a case"""
+        """Obter todos sintomas para um caso"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -493,13 +493,13 @@ class BancoDados:
                 for row in rows
             ]
         except Exception as e:
-            logger.error(f"Error getting symptoms: {str(e)}")
+            logger.error(f"Erro ao obter sintomas: {str(e)}")
             return []
     
     # ==================== MÉTODOS PARA EXAMES ====================
     
     def add_exam(self, case_id: int, exam_type: str, result: str):
-        """Add an exam result to a case"""
+        """Adicionar resultado de exame a um caso"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -511,13 +511,13 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Exam added to case {case_id}: {exam_type} = {result}")
+            logger.info(f"Exame adicionado ao caso {case_id}: {exam_type} = {result}")
         except Exception as e:
-            logger.error(f"Error adding exam: {str(e)}")
+            logger.error(f"Erro ao adicionar exame: {str(e)}")
             raise
     
     def get_exams(self, case_id: int) -> List[Dict]:
-        """Get all exams for a case"""
+        """Obter todos exames para um caso"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -540,13 +540,13 @@ class BancoDados:
                 for row in rows
             ]
         except Exception as e:
-            logger.error(f"Error getting exams: {str(e)}")
+            logger.error(f"Erro ao obter exames: {str(e)}")
             return []
     
     # ==================== LOG DE DECISÕES ====================
     
     def log_decision(self, case_id: int, active_rules: List[str], probability: float, recommendation: Optional[str] = None):
-        """Log a diagnostic decision for audit trail"""
+        """Registrar decisão diagnóstica para trilha de auditoria"""
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
@@ -560,20 +560,20 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Decision logged for case {case_id}: {probability}%")
+            logger.info(f"Decisão registrada para caso {case_id}: {probability}%")
         except Exception as e:
-            logger.error(f"Error logging decision: {str(e)}")
+            logger.error(f"Erro ao registrar decisão: {str(e)}")
             raise
     
-    # ==================== MULTI-DISEASE SUPPORT ====================
+    # ==================== SUPORTE MULTI-DOENÇAS ====================
     
     def save_disease_probabilities(self, case_id: int, disease_results: Dict):
         """
-        Save probabilities for all evaluated diseases
+        Salvar probabilidades para todas doenças avaliadas
         
         Args:
-            case_id: Clinical case ID
-            disease_results: Dict from MultiDiseaseEvaluator with:
+            case_id: ID do caso clínico
+            disease_results: Dict do MultiDiseaseEvaluator com:
                 {
                     'diseases': {
                         'tuberculose': {
@@ -606,17 +606,17 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Disease probabilities saved for case {case_id}: {len(disease_results['diseases'])} diseases")
+            logger.info(f"Probabilidades de doenças salvas para caso {case_id}: {len(disease_results['diseases'])} doenças")
         except Exception as e:
-            logger.error(f"Error saving disease probabilities: {str(e)}")
+            logger.error(f"Erro ao salvar probabilidades de doenças: {str(e)}")
             raise
     
     def get_disease_probabilities(self, case_id: int) -> List[Dict]:
         """
-        Get all disease probabilities for a case
+        Obter todas probabilidades de doenças para um caso
         
         Returns:
-            List of dicts with disease_id, probability, active_rules
+            Lista de dicts com disease_id, probability, active_rules
         """
         try:
             conn = self.get_connection()
@@ -643,16 +643,16 @@ class BancoDados:
                 for row in rows
             ]
         except Exception as e:
-            logger.error(f"Error getting disease probabilities: {str(e)}")
+            logger.error(f"Erro ao obter probabilidades de doenças: {str(e)}")
             return []
     
     def update_primary_disease(self, case_id: int, primary_disease: str):
         """
-        Update the primary disease for a case
+        Atualizar doença principal para um caso
         
         Args:
-            case_id: Clinical case ID
-            primary_disease: Disease ID with highest probability
+            case_id: ID do caso clínico
+            primary_disease: ID da doença com maior probabilidade
         """
         try:
             conn = self.get_connection()
@@ -666,23 +666,23 @@ class BancoDados:
             
             conn.commit()
             conn.close()
-            logger.info(f"Primary disease updated for case {case_id}: {primary_disease}")
+            logger.info(f"Doença principal atualizada para caso {case_id}: {primary_disease}")
         except Exception as e:
-            logger.error(f"Error updating primary disease: {str(e)}")
+            logger.error(f"Erro ao atualizar doença principal: {str(e)}")
             raise
     
     def get_case_with_all_probabilities(self, case_id: int) -> Optional[Dict]:
         """
-        Get complete case information including all disease probabilities
+        Obter informações completas do caso incluindo todas probabilidades de doenças
         
         Returns:
-            Dict with case data + disease_probabilities list
+            Dict com dados do caso + lista de disease_probabilities
         """
         try:
             conn = self.get_connection()
             cursor = conn.cursor()
             
-            # Get case data
+            # Obter dados do caso
             cursor.execute('''
                 SELECT id, session_id, patient_id, diagnosis, disease_id, 
                        primary_disease, probability, created_at, completed
@@ -707,7 +707,7 @@ class BancoDados:
                 'completed': row[8]
             }
             
-            # Get disease probabilities
+            # Obter probabilidades de doenças
             cursor.execute('''
                 SELECT disease_id, probability, active_rules
                 FROM disease_probabilities
@@ -730,5 +730,5 @@ class BancoDados:
             return case_data
             
         except Exception as e:
-            logger.error(f"Error getting case with probabilities: {str(e)}")
+            logger.error(f"Erro ao obter caso com probabilidades: {str(e)}")
             return None
