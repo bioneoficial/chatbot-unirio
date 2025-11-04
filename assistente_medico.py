@@ -5,7 +5,7 @@ Coordena todos os módulos e gerencia o fluxo de conversação
 
 import logging
 from typing import Dict, Optional, Tuple, List
-from database import Database
+from banco_dados import BancoDados
 from session_manager import SessionManager
 from entity_extractor import EntityExtractor
 from rules_engine import RulesEngine, MultiDiseaseEvaluator
@@ -16,12 +16,12 @@ from ontology import SessionState, MULTI_DISEASE_SYSTEM
 logger = logging.getLogger(__name__)
 
 
-class MedicalAssistant:
+class AssistenteMedico:
     """Assistente médico para diagnóstico Multi-Doenças (TB, Pneumonia, Asma)"""
     
-    def __init__(self, database: Database):
-        self.db = database
-        self.session_manager = SessionManager(database)
+    def __init__(self, banco: BancoDados):
+        self.banco = banco
+        self.session_manager = SessionManager(self.banco)
         self.entity_extractor = EntityExtractor()
         
         # Multi-disease evaluation
@@ -92,7 +92,7 @@ class MedicalAssistant:
         """Processa comandos especiais"""
         if command == 'novo_caso':
             # Criar nova sessão (forçar)
-            self.db.create_session(phone_number)
+            self.banco.create_session(phone_number)
             return self.formatter.format_new_case_prompt()
         
         elif command == 'ajuda':
@@ -455,7 +455,7 @@ class MedicalAssistant:
             return self.formatter.format_error_message("no_session")
         
         # Obter probabilidade final
-        case = self.db.get_case_by_session(session['id'])
+        case = self.banco.get_case_by_session(session['id'])
         probability = case['probability'] if case else 0.0
         case_id = case['id'] if case else 0
         
