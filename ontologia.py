@@ -358,7 +358,7 @@ DISEASES = {
 # ==================== REGRAS DE DIAGNÓSTICO ====================
 
 TB_RULES = {
-    'R1': Rule(
+    'R1': Regra(
         id='R1',
         nome='Sintomas Clínicos',
         condicoes={
@@ -373,7 +373,7 @@ TB_RULES = {
         descricao='Sintomas clínicos clássicos de TB: tosse > 3 semanas, febre, perda de peso e sudorese noturna'
     ),
     
-    'R2': Rule(
+    'R2': Regra(
         id='R2',
         nome='Exames de Imagem Sugestivos',
         condicoes={
@@ -386,7 +386,7 @@ TB_RULES = {
         descricao='Alterações radiológicas sugestivas de TB em Raio-X ou TC de tórax'
     ),
     
-    'R3': Rule(
+    'R3': Regra(
         id='R3',
         nome='IGRA Positivo',
         condicoes={
@@ -398,7 +398,7 @@ TB_RULES = {
         descricao='Teste IGRA positivo indicando infecção por TB'
     ),
     
-    'R4': Rule(
+    'R4': Regra(
         id='R4',
         nome='PPD Positivo',
         condicoes={
@@ -410,7 +410,7 @@ TB_RULES = {
         descricao='Teste PPD positivo (> 5-10mm dependendo do contexto)'
     ),
     
-    'R5': Rule(
+    'R5': Regra(
         id='R5',
         nome='Exame Confirmatório',
         condicoes={
@@ -426,7 +426,7 @@ TB_RULES = {
 
 # Regras de Pneumonia
 PNEUMONIA_RULES = {
-    'R1': Rule(
+    'R1': Regra(
         id='R1',
         nome='Sintomas Clínicos',
         condicoes={
@@ -441,7 +441,7 @@ PNEUMONIA_RULES = {
         requer_todos=True,
         descricao='Sintomas clínicos de pneumonia: febre alta, tosse produtiva, dor torácica, dispneia e mal-estar'
     ),
-    'R2': Rule(
+    'R2': Regra(
         id='R2',
         nome='Exames de Imagem Sugestivos',
         condicoes={
@@ -455,7 +455,7 @@ PNEUMONIA_RULES = {
         requer_todos=False,
         descricao='Raio-X com consolidação alveolar, infiltrado lobar, broncograma aéreo ou derrame pleural'
     ),
-    'R3': Rule(
+    'R3': Regra(
         id='R3',
         nome='Hemograma Alterado',
         condicoes={
@@ -467,7 +467,7 @@ PNEUMONIA_RULES = {
         requer_todos=True,
         descricao='Hemograma com leucocitose (>10.000/mm³) e desvio à esquerda'
     ),
-    'R4': Rule(
+    'R4': Regra(
         id='R4',
         nome='Marcadores Inflamatórios Elevados',
         condicoes={
@@ -479,7 +479,7 @@ PNEUMONIA_RULES = {
         requer_todos=False,
         descricao='PCR e/ou procalcitonina elevadas'
     ),
-    'R5': Rule(
+    'R5': Regra(
         id='R5',
         nome='Exame Confirmatório',
         condicoes={
@@ -494,7 +494,7 @@ PNEUMONIA_RULES = {
 
 # Regras de Asma
 ASMA_RULES = {
-    'R1': Rule(
+    'R1': Regra(
         id='R1',
         nome='Sintomas Clínicos',
         condicoes={
@@ -508,7 +508,7 @@ ASMA_RULES = {
         requer_todos=True,
         descricao='Sintomas clínicos de asma: dispneia recorrente, chiado, tosse seca e desencadeantes'
     ),
-    'R2': Rule(
+    'R2': Regra(
         id='R2',
         nome='Espirometria com Reversibilidade',
         condicoes={
@@ -520,7 +520,7 @@ ASMA_RULES = {
         requer_todos=True,
         descricao='VEF1 reduzido com reversibilidade ≥12% após broncodilatador'
     ),
-    'R3': Rule(
+    'R3': Regra(
         id='R3',
         nome='Teste de Broncoprovocação Positivo',
         condicoes={
@@ -531,7 +531,7 @@ ASMA_RULES = {
         requer_todos=True,
         descricao='Hiperresponsividade brônquica demonstrada'
     ),
-    'R4': Rule(
+    'R4': Regra(
         id='R4',
         nome='FeNO Elevado',
         condicoes={
@@ -542,7 +542,7 @@ ASMA_RULES = {
         requer_todos=True,
         descricao='FeNO >35 ppb indicando inflamação eosinofílica'
     ),
-    'R5': Rule(
+    'R5': Regra(
         id='R5',
         nome='Resposta Terapêutica',
         condicoes={
