@@ -1,0 +1,154 @@
+# Prompts para Teste - Caminhos Felizes de Diagnóstico
+
+## 🎯 Objetivo
+Testar o fluxo completo de diagnóstico para cada doença usando os "caminhos felizes" que ativam o máximo de regras e alcançam as maiores probabilidades.
+
+---
+
+## 🦠 TUBERCULOSE PULMONAR (Diagnóstico ≥95%)
+
+### **Prompt Completo (Regras R1 + R2 + R5 = 95%)**
+```
+Paciente com tosse crônica há 2 meses, febre diária vespertina, perda de 8kg, sudorese noturna intensa. Raio-X de tórax com infiltrado no lobo superior direito. TC com cavitação. Iniciou tratamento empírico com melhora clínica significativa após 2 semanas.
+```
+
+### **Sintomas Obrigatórios (R1 = 30%)**
+- ✅ `tosse crônica` (>3 semanas)
+- ✅ `febre diária` (vespertina)
+- ✅ `perda de peso` (não intencional)
+- ✅ `sudorese noturna` (intensa)
+
+### **Exames Confirmatórios (R2 = 40%)**
+- ✅ `raio-x alterado` (infiltrado/cavitação)
+- ✅ `tc alterada` (confirmatório)
+
+### **Resposta Terapêutica (R5 = 95% combinado)**
+- ✅ `resposta_tratamento` (melhora clínica)
+
+---
+
+## 🫁 PNEUMONIA PULMONAR (Diagnóstico ≥95%)
+
+### **Prompt Completo (Regras R1 + R2 + R5 = 95%)**
+```
+Paciente com febre alta 39°C, tosse produtiva com catarro purulento, dor torácica pleurítica, falta de ar intensa e mal-estar geral. Raio-X de tórax com consolidação no lobo inferior esquerdo. Hemocultura positiva para Streptococcus pneumoniae. Iniciou antibioticoterapia com remissão completa dos sintomas.
+```
+
+### **Sintomas Obrigatórios (R1 = 30%)**
+- ✅ `febre alta` (≥38°C)
+- ✅ `tosse produtiva` (catarro purulento)
+- ✅ `dor torácica` (pleurítica)
+- ✅ `dispneia` (falta de ar)
+- ✅ `mal-estar` (prostração)
+
+### **Exames Confirmatórios (R2 = 40%)**
+- ✅ `raio_x_consolidacao` (lopular)
+- ✅ `hemocultura_positiva` (agente etiológico)
+
+### **Resposta Terapêutica (R5 = 95% combinado)**
+- ✅ `resposta_antibiotico` (remissão completa)
+
+---
+
+## 🌬️ ASMA PULMONAR (Diagnóstico ≥90%)
+
+### **Prompt Completo (Regras R1 + R2 + R3 + R4 = 90%)**
+```
+Paciente com crises recorrentes de falta de ar, chiado no peito audível, tosse seca noturna e matinal. Sintomas pioram com exercício físico, poeira e tempo frio. Espirometria com VEF1/CVF reduzido e reversibilidade de 15% após broncodilatador. Teste de broncoprovocação positivo. FeNO elevado (45ppb). Melhora significativa com broncodilatador inalatório.
+```
+
+### **Sintomas Obrigatórios (R1 = 30%)**
+- ✅ `dispneia recorrente` (crises)
+- ✅ `chiado` (sibilos audíveis)
+- ✅ `tosse seca` (noturna/matinal)
+- ✅ `desencadeantes` (exercício/poeira/frio)
+
+### **Exames Funcionais (R2 = 40%)**
+- ✅ `vef1_reduzido` (obstrução)
+- ✅ `reversibilidade_positiva` (≥12%)
+
+### **Testes Complementares (R3 = 30%)**
+- ✅ `broncoprovocacao_positiva` (hiperreatividade)
+
+### **Biomarcadores (R4 = 30%)**
+- ✅ `feno_elevado` (>25ppb)
+
+---
+
+## 📋 Sequência de Teste Sugerida
+
+### **Passo 1: Sintomas Iniciais**
+```
+Paciente apresenta [sintomas principais da doença]
+```
+
+### **Passo 2: Adicionar Detalhes**
+```
+Além disso, tem [sintomas secundários] e [sintomas sistêmicos]
+```
+
+### **Passo 3: Exames de Imagem**
+```
+Raio-X mostrou [achados radiológicos] e TC confirmou [detalhes adicionais]
+```
+
+### **Passo 4: Exames Laboratoriais**
+```
+Exames laboratoriais: [resultados específicos]
+```
+
+### **Passo 5: Resposta Terapêutica**
+```
+Iniciou tratamento específico com [descrição da resposta]
+```
+
+---
+
+## 🎮 Prompts Rápidos para Teste
+
+### **Tuberculose - Quick Test**
+```
+Tosse crônica 2 meses, febre vespertina, emagrecimento, suor noturno. RX com infiltrado. Melhora com tratamento.
+```
+
+### **Pneumonia - Quick Test**
+```
+Febre 39°C, tosse com catarro, dor no peito, falta de ar. RX com consolidação. Hemocultura positiva. Respondeu ao antibiótico.
+```
+
+### **Asma - Quick Test**
+```
+Crises de falta de ar com chiado, tosse seca noturna. Piora com exercício. Espirometria com reversibilidade. Melhora com broncodilatador.
+```
+
+---
+
+## 🔍 Verificação de Regras Ativadas
+
+Após cada prompt, verifique se as regras correspondentes foram ativadas:
+
+### **Tuberculose**: ✅ R1 + R2 + R5 = 95%
+### **Pneumonia**: ✅ R1 + R2 + R5 = 95%
+### **Asma**: ✅ R1 + R2 + R3 + R4 = 90%
+
+---
+
+## 💡 Dicas para Teste Efetivo
+
+1. **Use terminologia médica precisa**
+2. **Inclua valores numéricos** (temperatura, tempo, percentuais)
+3. **Descreva a evolução temporal** dos sintomas
+4. **Mencione exames específicos** com resultados
+5. **Descreva a resposta terapêutica** detalhadamente
+
+---
+
+## 📊 Resultados Esperados
+
+| Doença | Probabilidade Máxima | Regras Necessárias | Prompt Completo |
+|--------|---------------------|-------------------|-----------------|
+| Tuberculose | 95% | R1 + R2 + R5 | ✅ Disponível |
+| Pneumonia | 95% | R1 + R2 + R5 | ✅ Disponível |
+| Asma | 90% | R1 + R2 + R3 + R4 | ✅ Disponível |
+
+**Use estes prompts para testar completamente o sistema de diagnóstico multi-doênças!** 🚀🇧🇷
