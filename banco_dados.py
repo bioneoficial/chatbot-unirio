@@ -361,7 +361,7 @@ class BancoDados:
     
     # ==================== MÉTODOS PARA CASOS CLÍNICOS ====================
     
-    def create_clinical_case(self, session_id: int, patient_id: Optional[str] = None) -> int:
+    def criar_caso_clinico(self, session_id: int, patient_id: Optional[str] = None) -> int:
         """Criar novo caso clínico"""
         try:
             conn = self.get_connection()
@@ -413,7 +413,7 @@ class BancoDados:
             logger.error(f"Erro ao obter caso: {str(e)}")
             return None
     
-    def update_case_probability(self, case_id: int, probability: float):
+    def atualizar_probabilidade_caso(self, case_id: int, probability: float):
         """Atualizar probabilidade do caso"""
         try:
             conn = self.get_connection()
@@ -545,7 +545,7 @@ class BancoDados:
     
     # ==================== LOG DE DECISÕES ====================
     
-    def log_decision(self, case_id: int, active_rules: List[str], probability: float, recommendation: Optional[str] = None):
+    def registrar_decisao(self, case_id: int, active_rules: List[str], probability: float, recommendation: Optional[str] = None):
         """Registrar decisão diagnóstica para trilha de auditoria"""
         try:
             conn = self.get_connection()

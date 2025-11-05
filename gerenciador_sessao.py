@@ -85,7 +85,7 @@ class GerenciadorSessao:
             return case['id']
         
         # Criar novo caso
-        case_id = self.banco.create_clinical_case(session_id, patient_id)
+        case_id = self.banco.criar_caso_clinico(session_id, patient_id)
         logger.info(f"Created clinical case {case_id} for session {session_id}")
         return case_id
     
@@ -123,14 +123,14 @@ class GerenciadorSessao:
         """Atualiza a probabilidade do diagnóstico"""
         case = self.banco.pegar_caso_por_sessao(session_id)
         if case:
-            self.banco.update_case_probability(case['id'], probability)
+            self.banco.atualizar_probabilidade_caso(case['id'], probability)
     
     def registrar_decisao(self, session_id: int, active_rules: List[str], 
                     probability: float, recommendation: Optional[str] = None):
         """Registra uma decisão diagnóstica"""
         case = self.banco.pegar_caso_por_sessao(session_id)
         if case:
-            self.banco.log_decision(case['id'], active_rules, probability, recommendation)
+            self.banco.registrar_decisao(case['id'], active_rules, probability, recommendation)
     
     def finalizar_sessao(self, session_id: int):
         """Finaliza a sessão e o caso"""
