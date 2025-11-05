@@ -151,12 +151,12 @@ class AssistenteMedico:
                 
                 # Avaliar regras com todos os dados coletados
                 logger.info(f"All symptoms collected. Has image exams: {has_image_exams}, Has lab exams: {has_lab_exams}")
-                active_rules, probability, explanation = self.motor_regras.evaluate_all_rules(collected_data)
+                active_rules, probability, explanation = self.motor_regras.avaliar_todas_regras(collected_data)
                 
                 # Atualizar probabilidade
                 if probability > 0:
-                    self.gerenciador_sessao.update_probability(session['id'], probability)
-                    self.gerenciador_sessao.log_decision(session['id'], active_rules, probability)
+                    self.gerenciador_sessao.atualizar_probabilidade(session['id'], probability)
+                    self.gerenciador_sessao.registrar_decisao(session['id'], active_rules, probability)
                 
                 # Decidir próximo estado baseado nos dados fornecidos
                 if has_image_exams and has_lab_exams:
@@ -276,8 +276,8 @@ class AssistenteMedico:
         
         # Atualizar probabilidade da doença mais provável
         if most_likely_prob > 0:
-            self.gerenciador_sessao.update_probability(session['id'], most_likely_prob)
-            self.gerenciador_sessao.log_decision(
+            self.gerenciador_sessao.atualizar_probabilidade(session['id'], most_likely_prob)
+            self.gerenciador_sessao.registrar_decisao(
                 session['id'], 
                 results['diseases'][most_likely]['active_rules'], 
                 most_likely_prob
@@ -374,8 +374,8 @@ class AssistenteMedico:
         
         # Atualizar probabilidade
         if most_likely_prob > 0:
-            self.gerenciador_sessao.update_probability(session_id, most_likely_prob)
-            self.gerenciador_sessao.log_decision(
+            self.gerenciador_sessao.atualizar_probabilidade(session_id, most_likely_prob)
+            self.gerenciador_sessao.registrar_decisao(
                 session_id, 
                 most_likely_data['active_rules'], 
                 most_likely_prob
@@ -409,8 +409,8 @@ class AssistenteMedico:
         
         # Atualizar probabilidade
         if most_likely_prob > 0:
-            self.gerenciador_sessao.update_probability(session_id, most_likely_prob)
-            self.gerenciador_sessao.log_decision(
+            self.gerenciador_sessao.atualizar_probabilidade(session_id, most_likely_prob)
+            self.gerenciador_sessao.registrar_decisao(
                 session_id, 
                 most_likely_data['active_rules'], 
                 most_likely_prob
@@ -427,19 +427,19 @@ class AssistenteMedico:
     def _generate_current_summary(self, session: Dict) -> str:
         """Gera resumo do estado atual"""
         collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
-        active_rules, probability, _ = self.motor_regras.evaluate_all_rules(collected_data)
+        active_rules, probability, _ = self.motor_regras.avaliar_todas_regras(collected_data)
         
         return self.formatador_whatsapp.formatar_resumo_caso(session, active_rules, probability)
     
     def _generate_final_summary(self, session: Dict) -> str:
         """Gera resumo final do caso"""
         collected_data = self.gerenciador_sessao.obter_dados_coletados(session['id'])
-        active_rules, probability, explanation = self.motor_regras.evaluate_all_rules(collected_data)
+        active_rules, probability, explanation = self.motor_regras.avaliar_todas_regras(collected_data)
         
-        recommendations = self.motores_recomendacao['tuberculose'].get_recommendations(
+        recommendations = self.motores_recomendacao['tuberculose'].obter_recomendacoes(
             active_rules, collected_data, probability
         )
-        recs_text = self.motores_recomendacao['tuberculose'].format_recommendations(recommendations)
+        recs_text = self.motores_recomendacao['tuberculose'].formatar_recomendacoes(recommendations)
         
         return f"{explanation}\n\n{recs_text}\n\nDigite SALVAR para finalizar."
     
@@ -472,7 +472,7 @@ class AssistenteMedico:
             Dict com resultados de MultiDiseaseEvaluator
         """
         collected_data = self.gerenciador_sessao.obter_dados_coletados(session_id)
-        results = self.avaliador_multi_doencas.evaluate_all_diseases(collected_data)
+        results = self.avaliador_multi_doencas.avaliar_todas_doencas(collected_data)
         
         # Log results
         logger.info(f"Multi-disease evaluation: most_likely={results['most_likely']}")
