@@ -610,8 +610,8 @@ class AvaliadorMultiDoencas:
                 'active_rules': active_rules,
                 'explanation': explanation,
                 'emoji': motor.emoji,
-                'name': motor.disease_name,
-                'short_name': motor.short_name
+                'name': motor.nome_doenca,
+                'short_name': motor.nome_curto
             }
         
         # Ordenar por probabilidade
