@@ -29,8 +29,7 @@ class FormatadorWhatsApp:
         return (
             "📋 NOVO CASO\n\n"
             "Vamos iniciar a avaliação.\n\n"
-            "Me conte sobre os sintomas do paciente, ou\n"
-            "digite o ID do paciente (opcional)."
+            "Me conte sobre os sintomas do paciente."
         )
     
     def formatar_pergunta_sintoma(self, symptom_name: str, is_first: bool = False) -> str:
