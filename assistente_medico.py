@@ -111,7 +111,7 @@ class AssistenteMedico:
         
         elif command == 'cancelar':
             session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
-            self.gerenciador_sessao.completar_sessao(session['id'])
+            self.gerenciador_sessao.finalizar_sessao(session['id'])
             return self.formatador_whatsapp.formatar_confirmacao_cancelamento()
         
         return self.formatador_whatsapp.formatar_mensagem_erro("invalid_input")
@@ -459,7 +459,7 @@ class AssistenteMedico:
         case_id = case['id'] if case else 0
         
         # Completar sessão
-        self.gerenciador_sessao.completar_sessao(session['id'])
+        self.gerenciador_sessao.finalizar_sessao(session['id'])
         
         return self.formatador_whatsapp.formatar_confirmacao_salvamento(case_id, probability)
     
