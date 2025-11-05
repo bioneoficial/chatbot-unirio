@@ -270,7 +270,7 @@ class BancoDados:
     
     # ==================== MÉTODOS PARA SESSÕES CLÍNICAS ====================
     
-    def create_session(self, phone_number: str, patient_id: Optional[str] = None) -> int:
+    def criar_sessao(self, phone_number: str, patient_id: Optional[str] = None) -> int:
         """Criar nova sessão clínica"""
         try:
             conn = self.get_connection()
@@ -291,7 +291,7 @@ class BancoDados:
             logger.error(f"Erro ao criar sessão: {str(e)}")
             raise
     
-    def get_active_session(self, phone_number: str) -> Optional[Dict]:
+    def pegar_sessao_ativa(self, phone_number: str) -> Optional[Dict]:
         """Obter sessão ativa (incompleta) para número de telefone"""
         try:
             conn = self.get_connection()
@@ -321,7 +321,7 @@ class BancoDados:
             logger.error(f"Erro ao obter sessão ativa: {str(e)}")
             return None
     
-    def update_session_state(self, session_id: int, new_state: str):
+    def atualizar_estado_sessao(self, session_id: int, new_state: str):
         """Atualizar estado da sessão"""
         try:
             conn = self.get_connection()
@@ -340,7 +340,7 @@ class BancoDados:
             logger.error(f"Erro ao atualizar estado da sessão: {str(e)}")
             raise
     
-    def complete_session(self, session_id: int):
+    def completar_sessao(self, session_id: int):
         """Marcar sessão como concluída"""
         try:
             conn = self.get_connection()
@@ -382,7 +382,7 @@ class BancoDados:
             logger.error(f"Erro ao criar caso clínico: {str(e)}")
             raise
     
-    def get_case_by_session(self, session_id: int) -> Optional[Dict]:
+    def pegar_caso_por_sessao(self, session_id: int) -> Optional[Dict]:
         """Obter caso clínico para uma sessão"""
         try:
             conn = self.get_connection()
@@ -431,7 +431,7 @@ class BancoDados:
             logger.error(f"Erro ao atualizar probabilidade: {str(e)}")
             raise
     
-    def complete_case(self, case_id: int):
+    def completar_caso(self, case_id: int):
         """Marcar caso como concluído"""
         try:
             conn = self.get_connection()
@@ -451,7 +451,7 @@ class BancoDados:
     
     # ==================== MÉTODOS PARA SINTOMAS ====================
     
-    def add_symptom(self, case_id: int, symptom_type: str, value: str):
+    def adicionar_sintoma(self, case_id: int, symptom_type: str, value: str):
         """Adicionar sintoma a um caso"""
         try:
             conn = self.get_connection()
@@ -469,7 +469,7 @@ class BancoDados:
             logger.error(f"Erro ao adicionar sintoma: {str(e)}")
             raise
     
-    def get_symptoms(self, case_id: int) -> List[Dict]:
+    def pegar_sintomas(self, case_id: int) -> List[Dict]:
         """Obter todos sintomas para um caso"""
         try:
             conn = self.get_connection()
@@ -498,7 +498,7 @@ class BancoDados:
     
     # ==================== MÉTODOS PARA EXAMES ====================
     
-    def add_exam(self, case_id: int, exam_type: str, result: str):
+    def adicionar_exame(self, case_id: int, exam_type: str, result: str):
         """Adicionar resultado de exame a um caso"""
         try:
             conn = self.get_connection()
@@ -516,7 +516,7 @@ class BancoDados:
             logger.error(f"Erro ao adicionar exame: {str(e)}")
             raise
     
-    def get_exams(self, case_id: int) -> List[Dict]:
+    def pegar_exames(self, case_id: int) -> List[Dict]:
         """Obter todos exames para um caso"""
         try:
             conn = self.get_connection()

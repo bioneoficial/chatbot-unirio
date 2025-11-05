@@ -90,7 +90,7 @@ class AssistenteMedico:
         """Processa comandos especiais"""
         if command == 'novo_caso':
             # Criar nova sessão (forçar)
-            self.banco.create_session(phone_number)
+            self.banco.criar_sessao(phone_number)
             return self.formatador_whatsapp.formatar_prompt_novo_caso()
         
         elif command == 'ajuda':
@@ -110,7 +110,7 @@ class AssistenteMedico:
         
         elif command == 'cancelar':
             session = self.gerenciador_sessao.obter_ou_criar_sessao(phone_number)
-            self.gerenciador_sessao.complete_session(session['id'])
+            self.gerenciador_sessao.completar_sessao(session['id'])
             return self.formatador_whatsapp.formatar_confirmacao_cancelamento()
         
         return self.formatador_whatsapp.formatar_mensagem_erro("invalid_input")
@@ -139,7 +139,7 @@ class AssistenteMedico:
             
             # Verificar se todos os sintomas foram coletados
             required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
             
             if not missing:
                 # Todos sintomas coletados - verificar se há exames também
@@ -207,7 +207,7 @@ class AssistenteMedico:
         
         # Verificar sintomas faltantes ANTES de processar
         required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+        missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
         
         # Se recebeu confirmação e há sintoma faltante, está respondendo à última pergunta
         if confirmation is not None and missing:
@@ -221,7 +221,7 @@ class AssistenteMedico:
                 logger.info(f"Symptom {next_symptom} denied by user - saved as 'ausente'")
             
             # Recalcular sintomas faltantes após salvar
-            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
         
         # CRITICAL FIX: Processar durações específicas (ex: "2 semanas", "1 mês")
         # Se usuário informou duração mas não detectou confirmação
@@ -246,21 +246,21 @@ class AssistenteMedico:
                         # Tosse < 3 semanas = não é crônica
                         self.gerenciador_sessao.adicionar_sintoma(session['id'], 'tosse_cronica', f'{message} (< 3 semanas)')
                         logger.info(f"Short duration cough detected: {weeks} weeks - marked as not chronic")
-                        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+                        missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
                     elif weeks >= 3:
                         # Tosse >= 3 semanas = é crônica
                         self.gerenciador_sessao.adicionar_sintoma(session['id'], 'tosse_cronica', f'{num} {unit}')
                         logger.info(f"Chronic cough detected: {weeks} weeks")
-                        missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+                        missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
         
         # Salvar novos sintomas extraídos do texto
         if entities['symptoms']:
             for symptom_id, value in entities['symptoms'].items():
-                if not self.gerenciador_sessao.has_symptom(session['id'], symptom_id):
+                if not self.gerenciador_sessao.tem_sintoma(session['id'], symptom_id):
                     self.gerenciador_sessao.adicionar_sintoma(session['id'], symptom_id, value)
                     
             # Recalcular sintomas faltantes
-            missing = self.gerenciador_sessao.get_missing_symptoms(session['id'], required_symptoms)
+            missing = self.gerenciador_sessao.obter_sintomas_faltantes(session['id'], required_symptoms)
         
         if missing:
             # Perguntar próximo sintoma
@@ -353,7 +353,7 @@ class AssistenteMedico:
     def _ask_missing_symptoms(self, session_id: int) -> str:
         """Pergunta sobre sintomas faltantes"""
         required_symptoms = ['tosse_cronica', 'febre', 'perda_peso', 'sudorese_noturna']
-        missing = self.gerenciador_sessao.get_missing_symptoms(session_id, required_symptoms)
+        missing = self.gerenciador_sessao.obter_sintomas_faltantes(session_id, required_symptoms)
         
         if missing:
             return self._ask_specific_symptom(missing[0], is_first=True)
@@ -453,12 +453,12 @@ class AssistenteMedico:
             return self.formatador_whatsapp.formatar_mensagem_erro("no_session")
         
         # Obter probabilidade final
-        case = self.banco.get_case_by_session(session['id'])
+        case = self.banco.pegar_caso_por_sessao(session['id'])
         probability = case['probability'] if case else 0.0
         case_id = case['id'] if case else 0
         
         # Completar sessão
-        self.gerenciador_sessao.complete_session(session['id'])
+        self.gerenciador_sessao.completar_sessao(session['id'])
         
         return self.formatador_whatsapp.formatar_confirmacao_salvamento(case_id, probability)
     
