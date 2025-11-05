@@ -1,0 +1,218 @@
+# Arquitetura do Projeto - Funcoes e Responsabilidades
+
+## Visao Geral do Sistema
+
+O projeto e um chatbot medico especializado em diagnostico de doencas pulmonares (Tuberculose, Pneumonia e Asma) via WhatsApp, com arquitetura modular e bem definida.
+
+---
+
+## Analise Detalhada dos Arquivos
+
+### 1. app.py - API Principal
+**Funcao:** Ponto de entrada e servidor web
+- **Framework:** Flask
+- **Responsabilidades:**
+  - Inicializar e configurar o servidor web
+  - Gerenciar endpoints HTTP (webhook do WhatsApp)
+  - Orquestrar a inicializacao de todos os modulos
+  - Tratar requisicoes e respostas HTTP
+  - Servir interface web (se houver)
+
+**Principais metodos:**
+- `/webhook` - Recebe mensagens do WhatsApp
+- `/health` - Status do sistema
+- Inicializacao do banco de dados e assistente
+
+---
+
+### 2. assistente_medico.py - Cerebro do Sistema
+**Funcao:** Orquestrador principal e controlador de fluxo
+- **Responsabilidades:**
+  - Coordenar todos os modulos do sistema
+  - Gerenciar o fluxo de conversacao medica
+  - Processar mensagens e decidir proximas acoes
+  - Integrar extracao de entidades com motor de regras
+  - Gerar respostas contextualizadas
+
+**Componentes gerenciados:**
+- `GerenciadorSessao` - Estado da conversa
+- `ExtratorEntidades` - Analise de texto
+- `AvaliadorMultiDoencas` - Diagnostico
+- `MotorRecomendacoes` - Sugestoes clinicas
+- `FormatadorWhatsApp` - Formatacao de saida
+
+---
+
+### 3. banco_dados.py - Persistencia de Dados
+**Funcao:** Camada de acesso a dados (DAO)
+- **Database:** SQLite
+- **Responsabilidades:**
+  - Criar e manter estrutura do banco
+  - Gerenciar conexoes e transacoes
+  - Implementar CRUD para todas as entidades
+  - Armazenar sessoes, casos clinicos, mensagens
+  - Persistir probabilidades e recomendacoes
+
+**Tabelas gerenciadas:**
+- `users` - Usuarios do sistema
+- `sessions` - Sessoes de diagnostico
+- `clinical_cases` - Casos clinicos
+- `disease_probabilities` - Diagnostico diferencial
+- `messages` - Historico de conversas
+- `symptoms_collected` - Sintomas coletados
+- `exams_collected` - Exames realizados
+
+---
+
+### 4. extrator_entidades.py - Processamento de Linguagem
+**Funcao:** Analise e extracao de entidades medicas
+- **Tecnologia:** Expressoes regulares e dicionarios
+- **Responsabilidades:**
+  - Identificar sintomas em texto livre
+  - Extrair resultados de exames
+  - Reconhecer comandos e acoes
+  - Validar informacoes medicas
+  - Suportar multiplas doencas
+
+**Capacidades:**
+- Reconhecimento de 30+ sintomas respiratorios
+- Identificacao de 20+ tipos de exames
+- Extracao de duracao de sintomas
+- Detecao de positividade/negatividade
+
+---
+
+### 5. gerenciador_sessao.py - Gerenciamento de Estado
+**Funcao:** Controlador de sessoes e contexto
+- **Responsabilidades:**
+  - Criar e manter sessoes ativas
+  - Gerenciar estado da conversa
+  - Persistir contexto entre mensagens
+  - Controlar fluxo diagnostico
+  - Rastrear progresso do caso
+
+**Estados gerenciados:**
+- `INICIO` - Inicio da conversa
+- `COLETANDO_SINTOMAS` - Anamnese
+- `COLETANDO_EXAMES` - Solicitacoes
+- `ANALISANDO` - Processamento
+- `COMPLETO` - Diagnostico final
+
+---
+
+### 6. interface_whatsapp.py - Formatacao de Saida
+**Funcao:** Adaptacao para interface WhatsApp
+- **Responsabilidades:**
+  - Formatar mensagens com emojis
+  - Estruturar informacoes de forma clara
+  - Adaptar conteudo para mobile
+  - Criar menus e navegacao
+  - Personalizar comunicacao medica
+
+**Recursos:**
+- Mensagens com emojis medicos
+- Estrutura hierarquica de informacoes
+- Botoes de navegacao simbolicos
+- Formatacao de diagnosticos e recomendacoes
+
+---
+
+### 7. motor_recomendacoes.py - Sistema de Recomendacoes
+**Funcao:** Motor de sugestoes clinicas
+- **Responsabilidades:**
+  - Gerar recomendacoes baseadas em diagnostico
+  - Sugerir proximos exames
+  - Indicar condutas terapeuticas
+  - Priorizar acoes medicas
+  - Suportar protocolos especificos
+
+**Motores especializados:**
+- `MotorRecomendacoes` - Tuberculose
+- `MotorRecomendacoesPneumonia` - Pneumonia
+- `MotorRecomendacoesAsma` - Asma
+
+**Tipos de recomendacoes:**
+- URGENTES, ALTAS, CONDUTA, COMPLEMENTAR
+- Exames, tratamentos, notificacoes
+
+---
+
+### 8. motor_regras.py - Motor de Diagnostico
+**Funcao:** Sistema especialista e motor de regras
+- **Padrao:** Factory + Abstract Base Class
+- **Responsabilidades:**
+  - Implementar logica diagnostica
+  - Calcular probabilidades
+  - Gerar explicacoes clinicas
+  - Suportar multiplas doencas
+  - Aplicar combinacoes especiais
+
+**Engines implementados:**
+- `TBRulesEngine` - Tuberculose Pulmonar
+- `PneumoniaRulesEngine` - Pneumonia
+- `AsmaRulesEngine` - Asma
+- `AvaliadorMultiDoencas` - Diagnostico diferencial
+
+**Logica baseada em:**
+- 5 regras por doenca (R1-R5)
+- Combinacoes especiais
+- Calculo probabilistico
+
+---
+
+### 9. ontologia.py - Modelo de Dominio
+**Funcao:** Definicao do conhecimento medico
+- **Responsabilidades:**
+  - Definir estrutura de dados medicos
+  - Catalogar sintomas e exames
+  - Estabelecer regras diagnosticas
+  - Configurar sistema multi-doencas
+  - Prover enums e dataclasses
+
+**Componentes definidos:**
+- `Sintoma` - Estrutura de sintomas
+- `Exame` - Tipos de exames
+- `EstadoSessao` - Estados da conversa
+- `SISTEMA_MULTI_DOENCAS` - Configuracao completa
+
+---
+
+## Fluxo de Dados no Sistema
+
+```
+WhatsApp → app.py → assistente_medico.py
+    ↓
+extrator_entidades.py → motor_regras.py
+    ↓
+motor_recomendacoes.py → interface_whatsapp.py
+    ↓
+banco_dados.py ← gerenciador_sessao.py
+```
+
+## Padroes Arquiteturais Utilizados
+
+1. **MVC Separado:** 
+   - Model: `banco_dados.py`
+   - View: `interface_whatsapp.py` 
+   - Controller: `assistente_medico.py`
+
+2. **Factory Pattern:** `motor_regras.py`
+3. **Strategy Pattern:** `motor_recomendacoes.py`
+4. **Repository Pattern:** `banco_dados.py`
+5. **Observer Pattern:** Fluxo de mensagens
+
+## Distribuicao de Responsabilidades
+
+| Arquivo | Linhas | Responsabilidade Principal |
+|---------|--------|---------------------------|
+| `app.py` | ~169 | API e servidor web |
+| `assistente_medico.py` | ~762 | Orquestracao principal |
+| `banco_dados.py` | ~735 | Persistencia de dados |
+| `extrator_entidades.py` | ~678 | Processamento de texto |
+| `gerenciador_sessao.py` | ~171 | Gerenciamento de estado |
+| `interface_whatsapp.py` | ~228 | Formatacao de saida |
+| `motor_recomendacoes.py` | ~888 | Sugestoes clinicas |
+| `motor_regras.py` | ~676 | Diagnostico medico |
+| `ontologia.py` | ~705 | Modelo de dominio |
+
+**Total:** ~4.212 linhas de codigo Python bem modularizadas
