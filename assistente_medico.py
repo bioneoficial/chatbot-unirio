@@ -32,6 +32,7 @@ class AssistenteMedico:
         
         # Recommendation engines for each disease
         self.motores_recomendacao = {
+            'tuberculose': MotorRecomendacoes(),
             'pneumonia': MotorRecomendacoesPneumonia(),
             'asma': MotorRecomendacoesAsma()
         }
@@ -528,13 +529,13 @@ class AssistenteMedico:
             lines.append(f"✅ {rule_id}")
         
         # Recomendações da doença mais provável
-        recs = self.motores_recomendacao[most_likely].get_recommendations(
+        recs = self.motores_recomendacao[most_likely].obter_recomendacoes(
             active_rules=most_likely_data['active_rules'],
             collected_data=self.gerenciador_sessao.obter_dados_coletados(session_id),
             probability=most_likely_data['probability']
         )
         
-        recs_text = self.motores_recomendacao[most_likely].format_recommendations(recs)
+        recs_text = self.motores_recomendacao[most_likely].formatar_recomendacoes(recs)
         lines.append(f"\n{recs_text}")
         
         # Sugestão de exames diferenciais se necessário
