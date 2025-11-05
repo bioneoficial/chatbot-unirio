@@ -71,22 +71,22 @@ class MotorRecomendacoes:
         
         return recomendacoes
     
-    def _recommendations_confirmed(self) -> List[Recommendation]:
+    def _recomendacoes_confirmado(self) -> List[Recommendation]:
         """Recomendações para diagnóstico confirmado (95%)"""
         return [
             Recommendation(
                 priority="CONDUTA",
                 category="TRATAMENTO",
                 description="Iniciar esquema RHZE",
-                reason="Diagnóstico de TB Pulmonar confirmado (95%)",
+                reason="Tratamento da tuberculose pulmonar sensível",
                 urgency="Imediato"
             ),
             Recommendation(
-                priority="CONDUTA",
-                category="NOTIFICACAO",
-                description="Notificar vigilância epidemiológica",
-                reason="Caso de TB confirmado - notificação compulsória",
-                urgency="Até 24 horas"
+                priority="ALTA",
+                category="EXAMES",
+                description="Coletar amostra para cultura",
+                reason="Identificar agente etiológico e resistências",
+                urgency="Se possível coletar antes da primeira dose"
             ),
             Recommendation(
                 priority="CONDUTA",
