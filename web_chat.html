@@ -217,7 +217,7 @@
             statusElement.className = 'text-yellow-600 font-medium';
 
             try {
-                const resposta = await fetch('/webhook', {
+                const resposta = await fetch('/web/webhook', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
