@@ -4,6 +4,7 @@ from datetime import datetime
 from flask import Flask, request, jsonify, render_template, send_from_directory
 from assistente_medico import AssistenteMedico
 from banco_dados import BancoDados
+from humanizador_respostas import get_humanizador
 from dotenv import load_dotenv
 import requests
 
@@ -35,16 +36,34 @@ except Exception as e:
     logger.error(f"Falha ao inicializar assistente médico: {str(e)}")
     raise
 
+# Inicializa humanizador LLM (usa Gemini para tornar respostas mais naturais)
+humanizador = get_humanizador()
+logger.info("Humanizador de respostas inicializado")
+
 def _handle_incoming_text(remetente, texto_mensagem, id_mensagem, canal):
     banco.save_message(remetente, 'entrada', texto_mensagem, id_mensagem, 'recebido')
     logger.info("🧠 Processando mensagem com assistente médico...")
-    texto_resposta = assistente.process_message(remetente, texto_mensagem, canal)
-    logger.info(f"🔍 Comprimento do texto de resposta: {len(texto_resposta)}")
-    logger.info(f"🔍 Prévia do texto de resposta: {texto_resposta[:100]}...")
+    
+    # 1. Obter resposta bruta do motor de regras
+    texto_resposta_bruta = assistente.process_message(remetente, texto_mensagem, canal)
+    logger.info(f"🔍 Resposta bruta ({len(texto_resposta_bruta)} chars): {texto_resposta_bruta[:100]}...")
+    
+    # 2. Humanizar resposta usando LLM (Gemini)
+    logger.info("🤖 Humanizando resposta com LLM...")
+    texto_resposta = humanizador.humanizar(
+        canal=canal,
+        mensagem_usuario=texto_mensagem,
+        resposta_bruta=texto_resposta_bruta
+    )
+    logger.info(f"✨ Resposta humanizada ({len(texto_resposta)} chars): {texto_resposta[:100]}...")
+    
+    # 3. Truncar se necessário
     tamanho_maximo_resposta = 1600
     if len(texto_resposta) > tamanho_maximo_resposta:
         logger.warning(f"⚠️ Resposta muito longa ({len(texto_resposta)} caracteres), truncando para {tamanho_maximo_resposta}")
         texto_resposta = texto_resposta[:tamanho_maximo_resposta-50] + "\n\n...(mensagem truncada)"
+    
+    # 4. Salvar e retornar
     banco.save_message(remetente, 'saida', texto_resposta, status='enviado')
     logger.info(f"📤 Enviando resposta para {remetente} via {canal}")
     return texto_resposta
@@ -194,12 +213,14 @@ def status():
 def saude():
     try:
         status_banco_dados = 'OK'  # BancoDados não tem método de verificação, mas está funcionando
+        status_llm = 'OK' if humanizador.llm_client.is_configured else 'NÃO CONFIGURADO (usando fallback)'
         
         return jsonify({
             'status': 'saudavel',
             'timestamp': datetime.now().isoformat(),
             'banco_dados': status_banco_dados,
-            'assistente_medico': 'OK'
+            'assistente_medico': 'OK',
+            'humanizador_llm': status_llm
         }), 200
         
     except Exception as e:
