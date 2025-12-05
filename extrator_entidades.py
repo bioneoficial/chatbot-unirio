@@ -347,27 +347,45 @@ class ExtratorEntidades:
         """
         texto_minusculo = text.lower().strip()
         
-        # Padrões afirmativos
+        # Padrões afirmativos (mais flexíveis)
         padroes_sim = [
-            r'^sim$',
+            r'^sim\b',           # "sim", "sim ele tem", etc.
             r'^s$',
-            r'^yes$',
-            r'^afirmativo',
+            r'^yes\b',
+            r'^afirmativ',
             r'^confirmo',
             r'^correto',
             r'^isso mesmo',
             r'^exato',
+            r'^possui',          # "possui", "possui sim"
+            r'^tem sim',         # "tem sim"
+            r'^apresenta',       # "apresenta", "apresenta sim"
+            r'^positivo',        # "positivo"
+            r'\bsim\b.*\bsim\b', # "sim ele tem sim"
+            r'^com certeza',
+            r'^claro',
+            r'^isso$',
+            r'^verdade',
+            r'^é isso',
+            r'^exatamente',
         ]
         
-        # Padrões negativos
+        # Padrões negativos (mais flexíveis)
         padroes_nao = [
-            r'^não$',
-            r'^nao$',
+            r'^não\b',           # "não", "não tem", etc.
+            r'^nao\b',           # "nao", "nao tem", etc.
             r'^n$',
             r'^no$',
-            r'^negativo',
-            r'^não tem',
-            r'^nao tem',
+            r'^negativ',
+            r'^sem\b',           # "sem febre", "sem tosse"
+            r'^nenhum',
+            r'^nunca',
+            r'^jamais',
+            r'^não possui',
+            r'^nao possui',
+            r'^não apresenta',
+            r'^nao apresenta',
+            r'^ausente',
         ]
         
         for pattern in padroes_sim:

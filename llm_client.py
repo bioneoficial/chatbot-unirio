@@ -2,57 +2,61 @@
 Cliente LLM - Integração com Google Gemini API
 
 Este módulo encapsula a comunicação com a API do Gemini,
-fornecendo uma interface simples para geração de texto.
+usando a biblioteca oficial google-generativeai.
 """
 
 import logging
 import os
 from typing import Optional
 
-import requests
+# Importação da biblioteca oficial do Gemini
+try:
+    import google.generativeai as genai
+except ImportError:
+    genai = None
 
 logger = logging.getLogger(__name__)
 
 
 class GeminiClient:
-    """Cliente para API do Google Gemini."""
+    """Cliente para API do Google Gemini usando biblioteca oficial."""
     
-    # Modelo padrão - Gemini 1.5 Flash (rápido e econômico)
-    DEFAULT_MODEL = "gemini-1.5-flash"
-    
-    # Timeout padrão em segundos
-    DEFAULT_TIMEOUT = 10
-    
-    # URL base da API
-    BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    # Modelo padrão - Gemini 2.0 Flash Lite (rápido e econômico)
+    DEFAULT_MODEL = "gemini-2.0-flash-lite"
     
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = DEFAULT_MODEL,
-        timeout: int = DEFAULT_TIMEOUT
+        model: str = DEFAULT_MODEL
     ):
         """
         Inicializa o cliente Gemini.
         
         Args:
             api_key: Chave da API do Gemini. Se None, lê de GEMINI_API_KEY.
-            model: Modelo a usar (default: gemini-1.5-flash).
-            timeout: Timeout em segundos para requisições.
+            model: Modelo a usar (default: gemini-2.0-flash-lite).
         """
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
-        self.model = model
-        self.timeout = timeout
+        self.model_name = model
+        self._model = None
         
-        if not self.api_key:
+        if genai is None:
+            logger.error("❌ google-generativeai não instalado - LLM desabilitado")
+        elif not self.api_key:
             logger.warning("⚠️ GEMINI_API_KEY não configurada - LLM desabilitado")
         else:
-            logger.info(f"✅ Cliente Gemini inicializado (modelo: {self.model})")
+            try:
+                genai.configure(api_key=self.api_key)
+                self._model = genai.GenerativeModel(self.model_name)
+                logger.info(f"✅ Cliente Gemini inicializado (modelo: {self.model_name})")
+            except Exception as e:
+                logger.error(f"❌ Erro ao configurar Gemini: {str(e)}")
+                self._model = None
     
     @property
     def is_configured(self) -> bool:
-        """Verifica se o cliente está configurado com API key."""
-        return bool(self.api_key)
+        """Verifica se o cliente está configurado e pronto."""
+        return self._model is not None
     
     def gerar_texto(
         self,
@@ -78,85 +82,34 @@ class GeminiClient:
             return None
         
         try:
-            # Montar o conteúdo da requisição
-            contents = []
-            
-            # System prompt como primeira mensagem "user" com contexto
+            # Montar prompt completo
             if system_prompt:
                 full_prompt = f"{system_prompt}\n\n---\n\n{prompt}"
             else:
                 full_prompt = prompt
             
-            contents.append({
-                "parts": [{"text": full_prompt}]
-            })
+            logger.debug(f"🤖 Chamando Gemini ({self.model_name})...")
             
-            # Configuração de geração
-            generation_config = {
-                "maxOutputTokens": max_tokens,
-                "temperature": temperature,
-            }
-            
-            # URL da API
-            url = f"{self.BASE_URL}/{self.model}:generateContent?key={self.api_key}"
-            
-            # Payload
-            payload = {
-                "contents": contents,
-                "generationConfig": generation_config,
-                # Safety settings mais permissivos para contexto médico
-                "safetySettings": [
-                    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_ONLY_HIGH"},
-                    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_ONLY_HIGH"},
-                    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_ONLY_HIGH"},
-                    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_ONLY_HIGH"},
-                ]
-            }
-            
-            logger.debug(f"🤖 Chamando Gemini ({self.model})...")
-            
-            response = requests.post(
-                url,
-                json=payload,
-                timeout=self.timeout,
-                headers={"Content-Type": "application/json"}
+            # Chamar API usando biblioteca oficial
+            response = self._model.generate_content(
+                full_prompt,
+                generation_config={
+                    "max_output_tokens": max_tokens,
+                    "temperature": temperature,
+                }
             )
             
-            if response.status_code != 200:
-                logger.error(f"❌ Erro na API Gemini: {response.status_code} - {response.text[:200]}")
-                return None
-            
-            data = response.json()
-            
             # Extrair texto da resposta
-            candidates = data.get("candidates", [])
-            if not candidates:
-                logger.warning("⚠️ Resposta Gemini sem candidates")
-                return None
-            
-            content = candidates[0].get("content", {})
-            parts = content.get("parts", [])
-            if not parts:
-                logger.warning("⚠️ Resposta Gemini sem parts")
-                return None
-            
-            texto_gerado = parts[0].get("text", "")
-            
-            if texto_gerado:
+            if response and response.text:
+                texto_gerado = response.text.strip()
                 logger.info(f"✅ Gemini gerou {len(texto_gerado)} caracteres")
-                return texto_gerado.strip()
+                return texto_gerado
             
             logger.warning("⚠️ Resposta Gemini vazia")
             return None
             
-        except requests.exceptions.Timeout:
-            logger.error(f"❌ Timeout ao chamar Gemini ({self.timeout}s)")
-            return None
-        except requests.exceptions.RequestException as e:
-            logger.error(f"❌ Erro de requisição ao Gemini: {str(e)}")
-            return None
         except Exception as e:
-            logger.error(f"❌ Erro inesperado ao chamar Gemini: {str(e)}", exc_info=True)
+            logger.error(f"❌ Erro ao chamar Gemini: {str(e)}", exc_info=True)
             return None
 
 
